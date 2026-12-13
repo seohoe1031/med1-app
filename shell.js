@@ -562,7 +562,8 @@
         if (e.target.closest('[data-pw-save],[data-pw-off]')) return pwAct(d, !!e.target.closest('[data-pw-off]'));
         const ap = e.target.closest('[data-pw-app]'); if (ap) return appPwToggle(d, ap.dataset.pwApp);
         const vb = e.target.closest('[data-visits]'); if (vb) return visitsToggle(d, vb.dataset.visits);
-        const kb = e.target.closest('[data-kick]'); if (kb) return visitKick(d, kb);
+        const kb = e.target.closest('[data-kick]'); if (kb) return visitKickAsk(kb);
+        const kc = e.target.closest('[data-kick-do]'); if (kc) return kc.dataset.kickDo === 'no' ? visitKickCancel(kc) : visitKick(d, kc, kc.dataset.kickDo === 'ban');
         const ub = e.target.closest('[data-unblock]'); if (ub) return visitUnblock(d, ub);
         const bh = e.target.closest('[data-bhide]'); if (bh) return visitHideBlock(d, bh);
         const ar = e.target.closest('[data-acreset]'); if (ar) return acctReset(d, ar);
@@ -605,8 +606,8 @@
     const allBlocks = bl && !bl.error ? bl.data || [] : [], blocks = allBlocks.filter(b => !b.hidden), hiddenN = allBlocks.length - blocks.length;
     box.innerHTML = (!data || !data.length ? '<p style="margin:0;color:var(--muted,#5B6473)">아직 들어온 사람이 없어요.</p>'
       : `<div style="font-weight:600;margin:0 0 6px">들어온 사람 ${people}명 <span style="font-weight:500;color:var(--muted,#5B6473)">· 기기 ${data.length}대 · 최근 순</span></div>`
-        + data.map(r => `<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--rule,#D9DDE3)"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h(r.name)}</b><span style="color:var(--muted,#5B6473);white-space:nowrap">${day(r.last_at)} · ${r.n}회 · 처음 ${day(r.first_at)}</span><button type="button" data-kick data-app="${h(path)}" data-name="${h(r.name)}" data-device="${h(r.device)}" style="${sbtn}">삭제</button></div>`).join('')
-        + '<p style="margin:8px 0 0;font-size:12px;color:var(--muted,#5B6473)">기기마다 한 줄이에요. 같은 사람이 휴대폰·노트북으로 들어오면 두 줄이 되고, 30분 안에 다시 연 것은 한 번으로 셉니다. 「삭제」하면 그 이름으로는 다시 못 들어와요(다른 이름으로는 들어올 수 있어요).</p>')
+        + data.map(r => `<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--rule,#D9DDE3)"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h(r.name)}</b><span style="color:var(--muted,#5B6473);white-space:nowrap">${day(r.last_at)} · ${r.n}회 · 처음 ${day(r.first_at)}</span><span data-kbox style="display:flex;gap:6px"><button type="button" data-kick data-app="${h(path)}" data-name="${h(r.name)}" data-device="${h(r.device)}" style="${sbtn}">삭제</button></span></div>`).join('')
+        + '<p style="margin:8px 0 0;font-size:12px;color:var(--muted,#5B6473)">기기마다 한 줄이에요. 같은 사람이 휴대폰·노트북으로 들어오면 두 줄이 되고, 30분 안에 다시 연 것은 한 번으로 셉니다. 「삭제」를 누르면 고를 수 있어요: 「기록 삭제」는 이 줄만 지우고(다시 들어올 수 있어요), 「밴」은 그 이름의 기록을 모두 지우고 그 이름으로는 다시 못 들어오게 해요(다른 이름으로는 들어올 수 있어요).</p>')
       + (blocks.length ? `<div style="font-weight:600;margin:12px 0 6px">못 들어오는 이름 ${blocks.length}</div>`
         + blocks.map(b => `<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--rule,#D9DDE3)"><span style="flex:1;min-width:0"><b>${h(b.name || '(기기만)')}</b>${b.contains ? ' <span style="color:var(--muted,#5B6473)">(이 글자가 들어간 이름 전부)</span>' : ''}${b.device ? ' <span style="color:var(--muted,#5B6473)">+ 그 기기</span>' : ''}${b.app === '*' ? ' <span style="color:var(--muted,#5B6473)">· 모든 공유 앱</span>' : ''}${b.note ? `<br><span style="font-size:12px;color:var(--muted,#5B6473)">${h(b.note)}</span>` : ''}</span><button type="button" data-unblock="${b.id}" data-app="${h(path)}" style="${sbtn}">풀기</button><button type="button" data-bhide="${b.id}" data-app="${h(path)}" style="${sbtn}">지우기</button></div>`).join('') : '')
       + (hiddenN ? `<p style="margin:8px 0 0;font-size:12px;color:var(--muted,#5B6473)">목록에서 지운 차단 ${hiddenN}개는 보이지 않지만 계속 막혀 있어요.</p>` : '');
@@ -627,14 +628,26 @@
     if (error) { b.disabled = false; return alert('초기화하지 못했어요: ' + error.message); }
     b.textContent = '초기화됨';
   }
-  async function visitKick(d, b) {
-    const { app, name } = b.dataset;
-    if (!confirm(`「${name}」을(를) 목록에서 지우고, 이 이름으로는 다시 못 들어오게 할까요?
-(기기는 막지 않아요. 실명으로 다시 들어올 수 있어요)`)) return;
-    b.disabled = true;
-    const ins = await sb.from('visit_blocks').insert({ app, name, note: '👥 에서 삭제' });
-    if (ins.error) { b.disabled = false; return alert('차단하지 못했어요: ' + ins.error.message); }
-    await sb.from('visits').delete().eq('app', app).eq('name', name);
+  function visitKickAsk(b) {                        // 「삭제」 → 그 줄에서 기록 삭제 / 밴 / 취소 고르기
+    const box = b.closest('[data-kbox]'), { app, name, device } = b.dataset;
+    const st = b.getAttribute('style'), q = h;
+    box.dataset.orig = box.innerHTML;
+    box.innerHTML = ['del:기록 삭제', 'ban:밴', 'no:취소'].map(x => { const [k, t] = x.split(':');
+      return `<button type="button" data-kick-do="${k}" data-app="${q(app)}" data-name="${q(name)}" data-device="${q(device)}" style="${q(st)}${k === 'ban' ? ';color:#c9545a;border-color:#c9545a' : ''}">${t}</button>`; }).join('');
+  }
+  function visitKickCancel(b) { const box = b.closest('[data-kbox]'); box.innerHTML = box.dataset.orig; }
+  async function visitKick(d, b, ban) {
+    const { app, name, device } = b.dataset;
+    if (ban && !confirm(`「${name}」을(를) 밴할까요?\n이 이름의 기록을 모두 지우고, 이 이름으로는 다시 못 들어오게 해요.\n(기기는 막지 않아요. 아래 「못 들어오는 이름」에서 풀 수 있어요)`)) return;
+    b.closest('[data-kbox]').querySelectorAll('button').forEach(x => x.disabled = true);
+    if (ban) {
+      const ins = await sb.from('visit_blocks').insert({ app, name, note: '👥 에서 밴' });
+      if (ins.error) { visitsToggle(d, app, true); return alert('밴하지 못했어요: ' + ins.error.message); }
+      await sb.from('visits').delete().eq('app', app).eq('name', name);
+    } else {
+      const { error } = await sb.from('visits').delete().eq('app', app).eq('device', device);
+      if (error) { visitsToggle(d, app, true); return alert('기록을 지우지 못했어요: ' + error.message); }
+    }
     visitsToggle(d, app, true);
   }
   async function visitUnblock(d, b) {
