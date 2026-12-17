@@ -25,9 +25,9 @@ for a in apps:
     html = re.sub(r'(href|src)="(icons/|config\.js|apps\.js|shell\.js)', lambda m: f'{m.group(1)}="{base}{m.group(2)}', html)
     html = html.replace('<p class="eyebrow">경북대학교 의과대학</p>', '<p class="eyebrow">경북대학교 의과대학 · 본과 1학년</p>')
     html = html.replace('<h1>본과 1학년</h1>', f"<h1>{esc(a['name'])}</h1>")
-    html = html.replace(f'<script src="{base}config.js"></script>',
-                        f'<script>window.APP_PATH={json.dumps(a["path"], ensure_ascii=False)};</script>\n<script src="{base}config.js"></script>')
-    assert 'window.APP_PATH' in html and f'src="{base}shell.js"' in html
+    html = html.replace(f'<script defer src="{base}config.js"></script>',
+                        f'<script>window.APP_PATH={json.dumps(a["path"], ensure_ascii=False)};</script>\n<script defer src="{base}config.js"></script>')
+    assert 'window.APP_PATH' in html and f'defer src="{base}shell.js"' in html
     d = os.path.join(ROOT, a['path']); os.makedirs(d, exist_ok=True)
     open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(html)
     m = dict(man, name=a['name'], short_name=a['name'], description=a['desc'] or a['name'],

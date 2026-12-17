@@ -71,7 +71,7 @@
      복사본은 원본 저장소의 _자동관리/tools/build_share.py 가 만든다 */
   const SHARE = ME && ME.qdata ? new URL(ME.qdata, location.href).href : null;
   async function rawShare(path, as = 'text', signal) {
-    const res = await fetch(new URL(path.replace(/^_자동관리\/quiz\//, ''), SHARE), { signal, cache: 'no-cache' });
+    const res = await fetch(new URL(path.replace(/^_자동관리\/quiz\//, ''), SHARE), { signal });
     if (!res.ok) { const e = new Error('share ' + res.status); e.status = res.status; throw e; }
     return as === 'blob' ? res.blob() : res.text();
   }
