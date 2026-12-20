@@ -560,6 +560,8 @@
       d.addEventListener('click', async e => {
         if (e.target === d || e.target.closest('[data-x]')) return d.close();
         if (e.target.closest('[data-pw-save],[data-pw-off]')) return pwAct(d, !!e.target.closest('[data-pw-off]'));
+        const fv = e.target.closest('[data-fav]'); if (fv) { d._more = d._more || !favs().length; favToggle(fv.dataset.fav); return renderLinks(d, d._list); }  // 고르는 중에는 펼친 채로
+        const mo = e.target.closest('[data-more]'); if (mo) { d._more = !d._more; return renderLinks(d, d._list); }
         const ap = e.target.closest('[data-pw-app]'); if (ap) return appPwToggle(d, ap.dataset.pwApp);
         const vb = e.target.closest('[data-visits]'); if (vb) return visitsToggle(d, vb.dataset.visits);
         const kb = e.target.closest('[data-kick]'); if (kb) return visitKickAsk(kb);
@@ -575,21 +577,33 @@
         catch (err) { prompt('이 주소를 복사해 주세요', url); }
       });
     }
-    const groups = [[1, '1학기'], [2, '2학기'], [null, '공통']].map(([sem, label]) => [label, list.filter(a => (a.sem || null) === sem)]).filter(g => g[1].length);
+    d._list = list; d._more = false;
+    renderLinks(d, list);
+    d.showModal();
+  }
+  /* 즐겨찾기(☆): 이 기기에만 저장. 하나라도 있으면 즐겨찾기만 보이고 나머지(둘러보기 비밀번호 포함)는 「다른 링크」를 눌러야 펼쳐짐 */
+  const FAV_KEY = 'knu1.link_favs';
+  const favs = () => { try { const v = JSON.parse(store.get(FAV_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  function favToggle(path) { const f = favs(), i = f.indexOf(path); if (i < 0) f.push(path); else f.splice(i, 1); store.set(FAV_KEY, JSON.stringify(f)); }
+  function renderLinks(d, list) {
+    const F = favs(), favList = list.filter(a => F.includes(a.path)), hasFav = favList.length > 0, more = !hasFav || d._more;
+    const rest = hasFav ? list.filter(a => !F.includes(a.path)) : list;
+    const groups = (hasFav ? [['즐겨찾기', favList]] : []).concat(more ? [[1, '1학기'], [2, '2학기'], [null, '공통']].map(([sem, label]) => [label, rest.filter(a => (a.sem || null) === sem)]) : []).filter(g => g[1].length);
     const share = !!navigator.share && matchMedia('(pointer:coarse)').matches;
     const btn = 'font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:10px;border:1px solid var(--rule,#D9DDE3);background:transparent;color:inherit;cursor:pointer;white-space:nowrap;text-decoration:none';
+    const star = a => { const on = F.includes(a.path); return `<button type="button" data-fav="${h(a.path)}" aria-pressed="${on}" aria-label="${h(a.name)} 즐겨찾기${on ? ' 빼기' : ''}" title="${on ? '즐겨찾기에서 빼기' : '즐겨찾기'}" style="${btn};border:0;padding:4px 6px;font-size:19px;line-height:1;color:${on ? '#E0A100' : 'var(--muted,#9AA1AC)'}">${on ? '★' : '☆'}</button>`; };
+    const moreBtn = hasFav ? `<button type="button" data-more aria-expanded="${more}" style="${btn};display:block;width:100%;margin:14px 0 0;padding:9px 12px;color:var(--muted,#5B6473)">${more ? '다른 링크 접기 ▲' : `다른 링크 ${rest.length}개${ROLE === 'owner' ? ' · 비밀번호 설정' : ''} 보기 ▼`}</button>` : '';
     d.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px 6px"><strong style="font-size:17px">앱 링크</strong><button type="button" data-x aria-label="닫기" style="${btn};border:0;font-size:20px;padding:2px 8px">×</button></div>
-      <p style="margin:0 18px 8px;font-size:13px;color:var(--muted,#5B6473);line-height:1.6">링크를 받은 사람은 그 앱 화면만 봐요. 홈 화면에 추가하면 앱마다 따로 열려요.</p>
-      <div style="padding:0 18px 18px;overflow:auto"><div id="knu1-pw"></div>${groups.map(([label, items]) => `<p style="margin:14px 0 6px;font-size:12px;font-weight:700;color:var(--muted,#5B6473)">${h(label)}</p>` + items.map(a => `
+      <p style="margin:0 18px 8px;font-size:13px;color:var(--muted,#5B6473);line-height:1.6">${hasFav ? '★ 즐겨찾기한 링크만 보여요. ★ 를 다시 누르면 빠져요.' : '링크를 받은 사람은 그 앱 화면만 봐요. 자주 쓰는 링크는 ☆ 를 누르면 그것만 보여요.'}</p>
+      <div style="padding:0 18px 18px;overflow:auto">${hasFav ? '' : '<div id="knu1-pw"></div>'}${groups.map(([label, items]) => `<p style="margin:14px 0 6px;font-size:12px;font-weight:700;color:var(--muted,#5B6473)">${h(label)}</p>` + items.map(a => `
         <div style="display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--rule,#D9DDE3)">
-          <div style="flex:1;min-width:0"><div style="font-weight:600">${h(a.name)}</div><div style="font-size:12.5px;color:var(--muted,#5B6473);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h(appUrl(a).replace(/^https?:\/\//, ''))}</div></div>
+          ${star(a)}<div style="flex:1;min-width:0"><div style="font-weight:600">${h(a.name)}</div><div style="font-size:12.5px;color:var(--muted,#5B6473);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h(appUrl(a).replace(/^https?:\/\//, ''))}</div></div>
           <a href="${h(appUrl(a))}" target="_blank" rel="noopener" style="${btn}">열기</a>
           <button type="button" data-copy="${h(appUrl(a))}" data-name="${h(a.name)}" style="${btn}">${share ? '공유' : '링크 복사'}</button>
           ${ROLE === 'owner' && a.open ? `<button type="button" data-visits="${h(a.path)}" aria-label="${h(a.name)} 사용자" title="이 링크로 들어온 사람" style="${btn}">👥</button>` : ''}
           ${ROLE === 'owner' ? `<button type="button" data-pw-app="${h(a.path)}" aria-label="${h(a.name)} 비밀번호" title="이 앱 비밀번호" style="${btn}">🔒</button>` : ''}
-        </div>${ROLE === 'owner' && a.open ? `<div data-vbox="${h(a.path)}" hidden style="margin:0 0 10px;padding:10px 12px;border:1px solid var(--rule,#D9DDE3);border-radius:12px;font-size:13.5px"></div>` : ''}${ROLE === 'owner' ? `<div data-apw="${h(a.path)}" hidden style="margin:0 0 10px;padding:10px 12px;border:1px solid var(--rule,#D9DDE3);border-radius:12px"></div>` : ''}`).join('')).join('')}</div>`;
-    d.showModal();
-    if (ROLE === 'owner') { pwBox(d); appPwMarks(d); }
+        </div>${ROLE === 'owner' && a.open ? `<div data-vbox="${h(a.path)}" hidden style="margin:0 0 10px;padding:10px 12px;border:1px solid var(--rule,#D9DDE3);border-radius:12px;font-size:13.5px"></div>` : ''}${ROLE === 'owner' ? `<div data-apw="${h(a.path)}" hidden style="margin:0 0 10px;padding:10px 12px;border:1px solid var(--rule,#D9DDE3);border-radius:12px"></div>` : ''}`).join('')).join('')}${moreBtn}${hasFav && more ? '<div id="knu1-pw" style="margin-top:14px"></div>' : ''}</div>`;
+    if (ROLE === 'owner') { if (more) pwBox(d); appPwMarks(d); }
   }
   /* 관리자만: 공유용(open) 앱에 이름을 적고 들어온 사람 (👥 → 그 앱 줄 아래에 목록) */
   async function visitsToggle(d, path, keep) {
