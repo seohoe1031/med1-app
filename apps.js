@@ -20,13 +20,14 @@ window.KNU1_APPS = [
      qsubj: 그 과목만. qlecs: 수업 번호 범위(예 01-31, 그 수업 기출은 어느 시험이든 다) · qexams: 시험(공백 구분)만. qart: 변형문제용 Claude 아티팩트 주소.
      qdata: 원본 저장소 대신 이 앱 폴더 안 복사본만 읽음(원본 저장소의 _자동관리/tools/build_share.py 가 만듦 — 범위를 바꾸면 거기 SHARES 도 같이)
      qacct: 이름+비밀번호 계정 — 어느 기기에서든 같은 이름·비밀번호로 들어오면 풀이 기록이 이어짐(Supabase 7_share_accounts.sql, 👥 에서 계정 비밀번호 초기화).
+     qid: (qacct 와 같이) 이름 대신 ID(영어 소문자·숫자 3~16자)+PW(영어만), 로그인 화면에서 색 고르기. qacct 앱은 문제 아래 「⚠ 오류 제보」 → 허브 앱 링크 📮 (8_share_ids_reports.sql).
      qopts: 기출 풀이 화면 옵션(공백 구분) — noresume noyear nokey newfirst jump memos (설명은 원본 저장소 _자동관리/quiz/app.html 의 QO) */
   { path: 'share/psy1',  sem: 2, name: '정신건강의학 1차 기출', desc: '정신건강의학 1차 범위(1~31강) 2023–2025 기출 풀이', views: ['quiz'], open: true,
     qdata: 'data/', qsubj: '정신건강의학', qlecs: '01-31', qtitle: '정신건강의학 1차 기출', qart: '' },
   { path: 'share/psy2',  sem: 2, name: '정신건강의학 2차 기출', desc: '정신건강의학 2차 범위(32~52강) 2020–2025 기출 풀이', views: ['quiz'], open: true, qacct: true,
     qdata: 'data/', qsubj: '정신건강의학', qlecs: '32-52', qtitle: '정신건강의학 2차 기출', qart: '',
     qopts: 'noresume noyear nokey newfirst jump memos' },
-  { path: 'share/neuro1', sem: 2, name: '신경학 1차 기출', desc: '신경학 1차 범위(1~36강) 2020–2025 기출 풀이', views: ['quiz'], open: true, qacct: true,
+  { path: 'share/neuro1', sem: 2, name: '신경학 1차 기출', desc: '신경학 1차 범위(1~36강) 2020–2025 기출 풀이', views: ['quiz'], open: true, qacct: true, qid: true,
     qdata: 'data/', qsubj: '신경학', qlecs: '01-36', qtitle: '신경학 1차 기출', qart: '',
     qopts: 'noresume noyear nokey newfirst jump memos' },
 

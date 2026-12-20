@@ -240,6 +240,13 @@
      Supabase share_* 함수(7_share_accounts.sql). 처음 적은 이름이면 그 비밀번호로 계정이 생김. 링크 비밀번호(🔒)를 정했으면 그것도 물음 */
   const ACCT = !!(ME && ME.qacct);
   const ACCT_KEY = 'knu1.acct@' + (ME ? ME.path : '');
+  /* qid: true 인 앱은 이름(한글) 대신 ID(영어 소문자·숫자·_ 3~16자) + PW(영어·숫자·기호). ID 는 앱마다 따로 저장(knu1.id@경로) */
+  const QID = !!(ME && ME.qid);
+  const ID_KEY = 'knu1.id@' + (ME ? ME.path : '');
+  const ID_RE = /^[a-z0-9_]{3,16}$/, goodId = n => ID_RE.test(String(n || ''));
+  const acctNm = () => store.get(QID ? ID_KEY : NAME_KEY);
+  const acctNmSet = v => store.set(QID ? ID_KEY : NAME_KEY, v);
+  const acctNmOk = n => QID ? goodId(n) : goodName(n);
   let ACCT_ME = null;                                   // { name, token }
   const devId = () => { let dev = store.get(DEV_KEY); if (!dev) { dev = hex(crypto.getRandomValues(new Uint8Array(12))); store.set(DEV_KEY, dev); } return dev; };
   function acctLost() {
@@ -284,57 +291,96 @@
     if (tok) {
       try {
         const { data, error } = await withTimeout(sb.rpc('share_whoami', { p_token: tok, p_device: devId() }), 8000);
-        if (!error && data && data.status === 'ok') { ACCT_ME = { name: data.name, token: tok }; store.set(NAME_KEY, data.name); return enter({ guest: true }); }
+        if (!error && data && data.status === 'ok') { ACCT_ME = { name: data.name, token: tok }; acctNmSet(data.name); return enter({ guest: true }); }
         if (!error) store.del(ACCT_KEY);                 // 오래됐거나 막힌 이름, 관리자가 비밀번호를 초기화함
       } catch (e) {                                      // 연결이 안 되면 지난번 이름으로 열고(이 기기 기록), 동기화는 다음에
-        const nm = store.get(NAME_KEY);
-        if (goodName(nm)) { ACCT_ME = { name: nm, token: tok }; return enter({ guest: true }); }
+        const nm = acctNm();
+        if (acctNmOk(nm)) { ACCT_ME = { name: nm, token: tok }; return enter({ guest: true }); }
       }
     }
     acctScreen(null, lock);
   }
+  /* 로그인 화면 색 고르기 — 기출 풀이 앱 「색상」과 같은 값(knu1.quiz.color: 강조 색 c + 화면 m)을 미리 정한다 */
+  const QCOLS = [['em', '에메랄드', '#0a9e72', '#38d9a9'], ['tl', '청록', '#0b7285', '#3bc9db'], ['vl', '보라', '#6741d9', '#b197fc'], ['or', '주황', '#d9480f', '#ffa94d'], ['gr', '먹색', '#495057', '#ced4da']];
+  const colGet = () => { try { return Object.assign({ c: 'em', m: 'auto' }, JSON.parse(localStorage.getItem('knu1.quiz.color') || '{}')); } catch (e) { return { c: 'em', m: 'auto' }; } };
+  function colApply(v) {
+    const c = QCOLS.find(x => x[0] === v.c) || QCOLS[0], r = document.documentElement;
+    const dark = v.m === 'dark' || (v.m !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    r.style.colorScheme = v.m === 'light' || v.m === 'dark' ? v.m : '';
+    const P = dark ? { paper: '#15191F', sheet: '#1C2129', ink: '#E6E9EE', muted: '#A1A9B6', rule: '#343B46' } : { paper: '#F5F6F4', sheet: '#fff', ink: '#1C2433', muted: '#5B6473', rule: '#D9DDE3' };
+    for (const k in P) r.style.setProperty('--' + k, P[k]);
+    let st = document.getElementById('qcol-login'); if (!st) { st = document.createElement('style'); st.id = 'qcol-login'; document.head.appendChild(st); }
+    const a = dark ? c[3] : c[2];
+    st.textContent = `#f-ac .btn{background:${a};border-color:${a};color:${dark ? '#0b1220' : '#fff'}}`;
+  }
+  const colorPick = () => `<label style="${LABEL}">색 고르기 <span style="font-size:12px">(나중에 앱 위 「색상」에서 바꿀 수 있어요)</span></label>
+        <div id="cpick" style="display:flex;gap:8px;justify-content:space-between;margin:0 0 10px">${QCOLS.map(c => `<button type="button" data-c="${c[0]}" aria-label="${c[1]}" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:2px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer"><i style="width:32px;height:32px;border-radius:50%;background:light-dark(${c[2]},${c[3]})"></i>${c[1]}</button>`).join('')}</div>
+        <div id="cmode2" style="display:flex;gap:6px;margin:0 0 14px">${[['auto', '기기 설정'], ['light', '밝게'], ['dark', '어둡게']].map(m => `<button type="button" data-m="${m[0]}" style="flex:1;font:inherit;font-size:13px;font-weight:600;min-height:38px;border-radius:10px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer">${m[1]}</button>`).join('')}</div>`;
+  function bindColorPick() {
+    const cp = document.getElementById('cpick'), cm = document.getElementById('cmode2'); if (!cp) return;
+    const paint = () => { const v = colGet(); colApply(v);
+      cp.querySelectorAll('[data-c]').forEach(b => { const on = b.dataset.c === v.c; b.setAttribute('aria-pressed', on); b.style.color = on ? 'var(--ink)' : 'var(--muted)'; b.style.fontWeight = on ? '700' : '500';
+        b.firstChild.style.boxShadow = on ? '0 0 0 2px var(--paper),0 0 0 4px var(--ink)' : 'none'; });
+      cm.querySelectorAll('[data-m]').forEach(b => { const on = b.dataset.m === v.m; b.setAttribute('aria-pressed', on); b.style.borderColor = on ? 'var(--ink)' : 'var(--rule)'; }); };
+    const set = (k, x) => { const v = colGet(); v[k] = x; try { localStorage.setItem('knu1.quiz.color', JSON.stringify(v)); } catch (e) {} paint(); };
+    cp.onclick = e => { const b = e.target.closest('[data-c]'); if (b) set('c', b.dataset.c); };
+    cm.onclick = e => { const b = e.target.closest('[data-m]'); if (b) set('m', b.dataset.m); };
+    paint();
+  }
   async function acctScreen(note, lock) {
     const needLock = !lockOpen(lock);
     show(`<p>${note || h(ME.desc)}</p>
-      <form id="f-ac" style="margin:0 0 10px">${nameField()}
-        <label for="i-mypw" style="${LABEL}">내 비밀번호 (4자 이상)</label>
+      <form id="f-ac" style="margin:0 0 10px">${QID ? `<label for="i-id" style="${LABEL}">ID (영어 소문자·숫자 3~16자)</label>
+        <input id="i-id" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required maxlength="16" value="${h(goodId(store.get(ID_KEY)) ? store.get(ID_KEY) : '')}" placeholder="예: knumed26" style="${FIELD}">
+        <p class="err" id="e-name" role="alert" style="margin:-4px 0 10px;font-size:14px" hidden>ID는 영어 소문자·숫자·_ 로 3~16자로 적어 주세요.</p>` : nameField()}
+        <label for="i-mypw" style="${LABEL}">${QID ? 'PW (영어·숫자·기호 4자 이상)' : '내 비밀번호 (4자 이상)'}</label>
         <input id="i-mypw" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required minlength="4" maxlength="64" style="${FIELD}">
+        ${QID ? colorPick() : ''}
         ${needLock ? `<label for="i-pw" style="${LABEL}">링크 비밀번호</label>
         <input id="i-pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required style="${FIELD}">` : ''}
         <p class="err" id="e-ac" role="alert" style="margin:0 0 10px;font-size:14px" hidden></p>
         <button class="btn" id="b-ac" type="submit">들어가기</button>
       </form>
-      <p style="margin-top:12px;font-size:13px">처음이면 적은 이름과 비밀번호로 계정이 만들어져요. 휴대폰·아이패드·노트북 어디서든 같은 이름과 비밀번호로 들어오면 풀이 기록·스크랩·메모가 이어집니다.</p>
-      <p style="margin-top:6px;font-size:13px">적은 이름은 이 링크를 공유한 사람만 볼 수 있어요. 비밀번호를 잊으면 링크를 공유한 사람에게 초기화를 부탁해 주세요.</p>`);
+      ${QID ? `<p style="margin-top:12px;font-size:13px">처음이면 적은 ID와 PW로 계정이 만들어져요. 휴대폰·아이패드·노트북 어디서든 같은 ID와 PW로 들어오면 풀이 기록·스크랩·메모가 이어집니다.</p>
+      <p style="margin-top:6px;font-size:13px">PW를 잊으면 링크를 공유한 사람에게 초기화를 부탁해 주세요.</p>` : `<p style="margin-top:12px;font-size:13px">처음이면 적은 이름과 비밀번호로 계정이 만들어져요. 휴대폰·아이패드·노트북 어디서든 같은 이름과 비밀번호로 들어오면 풀이 기록·스크랩·메모가 이어집니다.</p>
+      <p style="margin-top:6px;font-size:13px">적은 이름은 이 링크를 공유한 사람만 볼 수 있어요. 비밀번호를 잊으면 링크를 공유한 사람에게 초기화를 부탁해 주세요.</p>`}`);
+    if (QID) bindColorPick();
     const f = document.getElementById('f-ac'), my = document.getElementById('i-mypw'), lp = document.getElementById('i-pw'),
       er = document.getElementById('e-ac'), bt = document.getElementById('b-ac');
     const nm = document.getElementById('i-name'); if (nm) nm.setAttribute('autocomplete', 'username');
+    const idEl = document.getElementById('i-id');
+    if (QID) {                                         // 영어만: 한글 등은 적는 즉시 지움, ID 는 소문자로
+      idEl.addEventListener('input', () => { const v = idEl.value.toLowerCase().replace(/[^a-z0-9_]/g, ''); if (v !== idEl.value) idEl.value = v; });
+      my.addEventListener('input', () => { const v = my.value.replace(/[^!-~]/g, ''); if (v !== my.value) { my.value = v; er.hidden = false; er.textContent = 'PW는 영어·숫자·기호만 쓸 수 있어요.'; } });
+    }
     const fail = (t, el) => { bt.disabled = false; bt.textContent = '들어가기'; er.hidden = false; er.textContent = t; if (el) { el.value = ''; el.focus(); } };
     let tries = 0;
     f.onsubmit = async e => {
       e.preventDefault();
-      if (!nameOk()) return;
-      if (my.value.length < 4) return fail('비밀번호는 4자 이상으로 적어 주세요.', my);
+      if (QID) { const ok = goodId(idEl.value); document.getElementById('e-name').hidden = ok; if (!ok) { idEl.focus(); return; } }
+      else if (!nameOk()) return;
+      if (my.value.length < 4) return fail(QID ? 'PW는 4자 이상으로 적어 주세요.' : '비밀번호는 4자 이상으로 적어 주세요.', my);
+      if (QID && !/^[!-~]+$/.test(my.value)) return fail('PW는 영어·숫자·기호만 쓸 수 있어요.', my);
       bt.disabled = true; bt.textContent = '확인 중…'; er.hidden = true;
       if (needLock) {
         let ok = false; try { ok = (await pwHash(lp.value, lock.salt, lock.iter)) === lock.hash; } catch (x) { ok = false; }
         if (!ok) { tries++; await new Promise(r => setTimeout(r, Math.min(4000, 400 * tries))); return fail('링크 비밀번호가 맞지 않습니다.', lp); }
         store.set(GKEY, lock.hash);
       }
-      saveName();
+      if (QID) store.set(ID_KEY, idEl.value); else saveName();
       let r;
       try {
-        const { data, error } = await withTimeout(sb.rpc('share_login', { p_app: ME.path, p_name: store.get(NAME_KEY), p_pw: my.value, p_device: devId() }), 12000);
+        const { data, error } = await withTimeout(sb.rpc('share_login', { p_app: ME.path, p_name: acctNm(), p_pw: my.value, p_device: devId() }), 12000);
         if (error) return fail(/function|schema cache|not find/i.test(error.message || '') ? '로그인을 준비하고 있어요. 잠시 뒤 다시 열어 주세요.' : '들어가지 못했어요: ' + error.message);
         r = data || {};
       } catch (x) { return fail('인터넷 연결을 확인해 주세요.'); }
-      if (r.status === 'ok') { store.set(ACCT_KEY, r.token); ACCT_ME = { name: r.name, token: r.token }; return enter({ guest: true }); }
+      if (r.status === 'ok') { store.set(ACCT_KEY, r.token); ACCT_ME = { name: r.name, token: r.token }; acctNmSet(r.name); return enter({ guest: true }); }
       if (r.status === 'blocked') return blockedScreen();
-      if (r.status === 'bad_name') { const en = document.getElementById('e-name'); if (en) en.hidden = false; return fail('이름은 한글 2~4자로만 적어 주세요.'); }
-      if (r.status === 'bad_pw') return fail('비밀번호는 4~64자로 적어 주세요.', my);
-      if (r.status === 'locked') return fail('비밀번호를 여러 번 틀려서 10분 동안 이 이름으로 들어올 수 없어요.', my);
+      if (r.status === 'bad_name') { const en = document.getElementById('e-name'); if (en) en.hidden = false; return fail(QID ? 'ID는 영어 소문자·숫자·_ 로 3~16자로 적어 주세요.' : '이름은 한글 2~4자로만 적어 주세요.'); }
+      if (r.status === 'bad_pw') return fail(QID ? 'PW는 영어·숫자·기호 4~64자로 적어 주세요.' : '비밀번호는 4~64자로 적어 주세요.', my);
+      if (r.status === 'locked') return fail(QID ? 'PW를 여러 번 틀려서 10분 동안 이 ID로 들어올 수 없어요.' : '비밀번호를 여러 번 틀려서 10분 동안 이 이름으로 들어올 수 없어요.', my);
       if (r.status === 'wrong_pw') { tries++; await new Promise(res => setTimeout(res, Math.min(4000, 400 * tries)));
-        return fail('이미 있는 이름이고 비밀번호가 맞지 않습니다. 처음 들어오는 거라면 다른 사람이 이 이름을 쓰고 있을 수 있어요.', my); }
+        return fail(QID ? '이미 있는 ID이고 PW가 맞지 않습니다. 처음 들어오는 거라면 다른 사람이 이 ID를 쓰고 있어요. 다른 ID를 골라 주세요.' : '이미 있는 이름이고 비밀번호가 맞지 않습니다. 처음 들어오는 거라면 다른 사람이 이 이름을 쓰고 있을 수 있어요.', my); }
       fail('들어가지 못했어요. 다시 시도해 주세요.');
     };
   }
@@ -569,6 +615,8 @@
         const ub = e.target.closest('[data-unblock]'); if (ub) return visitUnblock(d, ub);
         const bh = e.target.closest('[data-bhide]'); if (bh) return visitHideBlock(d, bh);
         const ar = e.target.closest('[data-acreset]'); if (ar) return acctReset(d, ar);
+        const rb = e.target.closest('[data-rpts]'); if (rb) return reportsToggle(d, rb.dataset.rpts);
+        const rd = e.target.closest('[data-rdone],[data-rdel]'); if (rd) return reportAct(d, rd);
         const as = e.target.closest('[data-apw-save],[data-apw-off]'); if (as) return appPwAct(d, as.dataset.path, !!as.dataset.apwOff);
         const c = e.target.closest('[data-copy]'); if (!c) return;
         const url = c.dataset.copy, name = c.dataset.name;
@@ -601,9 +649,10 @@
           <a href="${h(appUrl(a))}" target="_blank" rel="noopener" style="${btn}">열기</a>
           <button type="button" data-copy="${h(appUrl(a))}" data-name="${h(a.name)}" style="${btn}">${share ? '공유' : '링크 복사'}</button>
           ${ROLE === 'owner' && a.open ? `<button type="button" data-visits="${h(a.path)}" aria-label="${h(a.name)} 사용자" title="이 링크로 들어온 사람" style="${btn}">👥</button>` : ''}
+          ${ROLE === 'owner' && a.qacct ? `<button type="button" data-rpts="${h(a.path)}" aria-label="${h(a.name)} 오류 제보" title="오류 제보" style="${btn}">📮</button>` : ''}
           ${ROLE === 'owner' ? `<button type="button" data-pw-app="${h(a.path)}" aria-label="${h(a.name)} 비밀번호" title="이 앱 비밀번호" style="${btn}">🔒</button>` : ''}
-        </div>${ROLE === 'owner' && a.open ? `<div data-vbox="${h(a.path)}" hidden style="margin:0 0 10px;padding:10px 12px;border:1px solid var(--rule,#D9DDE3);border-radius:12px;font-size:13.5px"></div>` : ''}${ROLE === 'owner' ? `<div data-apw="${h(a.path)}" hidden style="margin:0 0 10px;padding:10px 12px;border:1px solid var(--rule,#D9DDE3);border-radius:12px"></div>` : ''}`).join('')).join('')}${moreBtn}${hasFav && more ? '<div id="knu1-pw" style="margin-top:14px"></div>' : ''}</div>`;
-    if (ROLE === 'owner') { if (more) pwBox(d); appPwMarks(d); }
+        </div>${ROLE === 'owner' && a.qacct ? `<div data-rbox="${h(a.path)}" hidden style="margin:0 0 10px;padding:10px 12px;border:1px solid var(--rule,#D9DDE3);border-radius:12px;font-size:13.5px"></div>` : ''}${ROLE === 'owner' && a.open ? `<div data-vbox="${h(a.path)}" hidden style="margin:0 0 10px;padding:10px 12px;border:1px solid var(--rule,#D9DDE3);border-radius:12px;font-size:13.5px"></div>` : ''}${ROLE === 'owner' ? `<div data-apw="${h(a.path)}" hidden style="margin:0 0 10px;padding:10px 12px;border:1px solid var(--rule,#D9DDE3);border-radius:12px"></div>` : ''}`).join('')).join('')}${moreBtn}${hasFav && more ? '<div id="knu1-pw" style="margin-top:14px"></div>' : ''}</div>`;
+    if (ROLE === 'owner') { if (more) pwBox(d); appPwMarks(d); rptMarks(d); }
   }
   /* 관리자만: 공유용(open) 앱에 이름을 적고 들어온 사람 (👥 → 그 앱 줄 아래에 목록) */
   async function visitsToggle(d, path, keep) {
@@ -633,6 +682,42 @@
           + (ac || []).map(r => `<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--rule,#D9DDE3)"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h(r.name)}</b><span style="color:var(--muted,#5B6473);white-space:nowrap">${day(r.last_at)} · 만든 날 ${day(r.created_at)}</span><button type="button" data-acreset data-app="${h(path)}" data-name="${h(r.name)}" style="${sbtn}">비밀번호 초기화</button></div>`).join('')
           + '<p style="margin:8px 0 0;font-size:12px;color:var(--muted,#5B6473)">「비밀번호 초기화」를 누르면 그 이름의 로그인이 모두 풀리고, 다음에 그 이름으로 들어올 때 적는 비밀번호가 새 비밀번호가 돼요. 풀이 기록은 그대로예요.</p>');
     }
+  }
+  /* 관리자만: 공유 앱 문제 아래 「⚠ 오류 제보」로 온 것 (📮, share_reports — 8_share_ids_reports.sql). 안 본 것 수를 버튼에 표시 */
+  async function rptMarks(d) {
+    const bs = [...d.querySelectorAll('[data-rpts]')]; if (!bs.length) return;
+    const { data, error } = await sb.from('share_reports').select('app').eq('done', false).limit(2000);
+    if (error) return;
+    const n = {}; (data || []).forEach(r => n[r.app] = (n[r.app] || 0) + 1);
+    bs.forEach(b => { const k = n[b.dataset.rpts] || 0; b.textContent = k ? '📮 ' + k : '📮'; b.title = k ? `안 본 오류 제보 ${k}개` : '오류 제보'; });
+  }
+  async function reportsToggle(d, path, keep) {
+    const box = d.querySelector(`[data-rbox="${CSS.escape(path)}"]`); if (!box) return;
+    if (!box.hidden && !keep) { box.hidden = true; return; }
+    box.hidden = false; if (!keep) box.innerHTML = '<p style="margin:0;color:var(--muted,#5B6473)">불러오는 중…</p>';
+    const { data, error } = await sb.from('share_reports').select('id,name,kind,q,info,body,done,created_at').eq('app', path).order('created_at', { ascending: false }).limit(300);
+    if (error) { box.innerHTML = `<p class="err" style="margin:0">불러오지 못했어요: ${h(error.message)}</p>`; return; }
+    const day = t => { const x = new Date(t); return `${x.getMonth() + 1}/${x.getDate()} ${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; };
+    const sbtn = 'font:inherit;font-size:12px;font-weight:600;padding:3px 9px;border-radius:8px;border:1px solid var(--rule,#D9DDE3);background:transparent;color:inherit;cursor:pointer;white-space:nowrap';
+    const rows = data || [], open = rows.filter(r => !r.done).length;
+    box.innerHTML = !rows.length ? '<p style="margin:0;color:var(--muted,#5B6473)">아직 온 오류 제보가 없어요.</p>'
+      : `<div style="font-weight:600;margin:0 0 6px">오류 제보 ${rows.length}개 <span style="font-weight:500;color:var(--muted,#5B6473)">· 안 본 것 ${open}개 · 최근 순</span></div>`
+        + rows.map(r => `<div style="padding:7px 0;border-top:1px solid var(--rule,#D9DDE3);${r.done ? 'opacity:.55' : ''}"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1;min-width:0">${h(r.kind)}</b><span style="color:var(--muted,#5B6473);white-space:nowrap">${h(r.name)} · ${day(r.created_at)}</span>
+          <button type="button" data-rdone="${r.id}" data-on="${r.done ? 0 : 1}" data-app="${h(path)}" style="${sbtn}">${r.done ? '다시 열기' : '확인함'}</button><button type="button" data-rdel="${r.id}" data-app="${h(path)}" style="${sbtn}">지우기</button></div>
+          <div style="font-size:12.5px;color:var(--muted,#5B6473);margin-top:2px">${h(r.info || '')}${r.q ? ` <span style="opacity:.7">(${h(r.q)})</span>` : ''}</div>${r.body ? `<div style="margin-top:3px;white-space:pre-wrap;word-break:break-all">${h(r.body)}</div>` : ''}</div>`).join('')
+        + '<p style="margin:8px 0 0;font-size:12px;color:var(--muted,#5B6473)">고칠 것은 Claude에게 「○○ 앱 오류 제보 반영해줘」라고 하면 이 목록을 보고 고쳐요. 다 본 것은 「확인함」을 눌러 두세요.</p>';
+  }
+  async function reportAct(d, b) {
+    const app = b.dataset.app;
+    if (b.dataset.rdel) {
+      if (!confirm('이 오류 제보를 지울까요?')) return;
+      const { error } = await sb.from('share_reports').delete().eq('id', +b.dataset.rdel);
+      if (error) return alert('지우지 못했어요: ' + error.message);
+    } else {
+      const { error } = await sb.from('share_reports').update({ done: b.dataset.on === '1' }).eq('id', +b.dataset.rdone);
+      if (error) return alert('바꾸지 못했어요: ' + error.message);
+    }
+    reportsToggle(d, app, true); rptMarks(d);
   }
   async function acctReset(d, b) {
     const { app, name } = b.dataset;
@@ -769,6 +854,10 @@
       sb, gh, raw, repo: CFG.repo, login: LOGIN, role: ROLE,
       isOwner: !guest && LOGIN === String(CFG.owner).toLowerCase(), signOut, guest,
       acct: guest && ACCT_ME ? { name: ACCT_ME.name } : null, acctOut,
+      report: guest && ACCT_ME ? async r => {           // 오류 제보 → share_reports (관리자만 봄, 8_share_ids_reports.sql)
+        const { error } = await withTimeout(sb.rpc('share_report', { p_token: ACCT_ME.token, p_kind: r.kind, p_q: r.q, p_info: r.info, p_body: r.body }), 10000);
+        if (error) throw new Error(error.message || 'error');
+      } : null,
       signIn: () => { clearGuest(); login(); },
     };
     window.claude = { use: async name => name === 'db' ? DB : name === 'user' ? USER : null };
@@ -781,6 +870,8 @@
       const a = APPS.find(x => !x.hub && has(x) && (!ME.sem || !x.sem || x.sem === ME.sem)) || APPS.find(x => !x.hub && has(x)) || APPS.find(x => x.hub && has(x));
       window.open(a ? appUrl(a) : HUB_URL + '#' + view, '_blank', 'noopener');
     };
+    { const r = document.documentElement; ['paper', 'sheet', 'ink', 'muted', 'rule'].forEach(k => r.style.removeProperty('--' + k)); r.style.colorScheme = '';
+      const st = document.getElementById('qcol-login'); if (st) st.remove(); }   // 로그인 화면 색 미리보기는 앱 들어가면 지움(앱은 「색상」 값으로 칠함)
     inject(html);
     decorate();
     // 새 버전 확인: 저장해 둔 것으로 열었으면 지금, 그 뒤엔 앱으로 돌아올 때 30분마다
