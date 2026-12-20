@@ -26,6 +26,9 @@ window.KNU1_APPS = [
   { path: 'share/psy2',  sem: 2, name: '정신건강의학 2차 기출', desc: '정신건강의학 2차 범위(32~52강) 2020–2025 기출 풀이', views: ['quiz'], open: true, qacct: true,
     qdata: 'data/', qsubj: '정신건강의학', qlecs: '32-52', qtitle: '정신건강의학 2차 기출', qart: '',
     qopts: 'noresume noyear nokey newfirst jump memos' },
+  { path: 'share/neuro1', sem: 2, name: '신경학 1차 기출', desc: '신경학 1차 범위(1~36강) 2020–2025 기출 풀이', views: ['quiz'], open: true, qacct: true,
+    qdata: 'data/', qsubj: '신경학', qlecs: '01-36', qtitle: '신경학 1차 기출', qart: '',
+    qopts: 'noresume noyear nokey newfirst jump memos' },
 
   { path: 'pdf',         name: 'PDF 압축',            desc: 'PDF 용량 줄이기 (회원 전용)',          views: ['tools'] },
 ];
