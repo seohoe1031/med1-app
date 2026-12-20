@@ -331,7 +331,7 @@
     const needLock = !lockOpen(lock);
     show(`<p>${note || h(ME.desc)}</p>
       <form id="f-ac" style="margin:0 0 10px">${QID ? `<label for="i-id" style="${LABEL}">ID (영어 소문자·숫자 3~16자)</label>
-        <input id="i-id" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required maxlength="16" value="${h(goodId(store.get(ID_KEY)) ? store.get(ID_KEY) : '')}" placeholder="예: knumed26" style="${FIELD}">
+        <input id="i-id" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required maxlength="16" value="${h(goodId(store.get(ID_KEY)) ? store.get(ID_KEY) : '')}" style="${FIELD}">
         <p class="err" id="e-name" role="alert" style="margin:-4px 0 10px;font-size:14px" hidden>ID는 영어 소문자·숫자·_ 로 3~16자로 적어 주세요.</p>` : nameField()}
         <label for="i-mypw" style="${LABEL}">${QID ? 'PW (영어·숫자·기호 4자 이상)' : '내 비밀번호 (4자 이상)'}</label>
         <input id="i-mypw" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required minlength="4" maxlength="64" style="${FIELD}">
@@ -375,7 +375,7 @@
         r = data || {};
       } catch (x) { return fail('인터넷 연결을 확인해 주세요.'); }
       if (r.status === 'ok') { store.set(ACCT_KEY, r.token); ACCT_ME = { name: r.name, token: r.token }; acctNmSet(r.name); return enter({ guest: true }); }
-      if (r.status === 'blocked') return blockedScreen();
+      if (r.status === 'blocked') return QID ? fail('쓸 수 없는 ID예요. 다른 ID를 적어 주세요.', idEl) : blockedScreen();
       if (r.status === 'bad_name') { const en = document.getElementById('e-name'); if (en) en.hidden = false; return fail(QID ? 'ID는 영어 소문자·숫자·_ 로 3~16자로 적어 주세요.' : '이름은 한글 2~4자로만 적어 주세요.'); }
       if (r.status === 'bad_pw') return fail(QID ? 'PW는 영어·숫자·기호 4~64자로 적어 주세요.' : '비밀번호는 4~64자로 적어 주세요.', my);
       if (r.status === 'locked') return fail(QID ? 'PW를 여러 번 틀려서 10분 동안 이 ID로 들어올 수 없어요.' : '비밀번호를 여러 번 틀려서 10분 동안 이 이름으로 들어올 수 없어요.', my);
