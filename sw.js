@@ -1,5 +1,5 @@
 /* 껍데기와 바뀌지 않는 라이브러리·글꼴을 저장해 두어 빨리 열리게 한다. 데이터(GitHub·Supabase)는 건드리지 않는다. */
-const CACHE = 'knu1-shell-v19';
+const CACHE = 'knu1-shell-v20';
 const LIBS = 'knu1-libs-v1';
 const SHELL = ['./', 'index.html', 'shell.js', 'config.js', 'apps.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 // 주소에 버전이 들어 있어 내용이 안 바뀌는 것 + 글꼴 → 저장해 둔 것을 바로 씀
@@ -27,14 +27,15 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(LIBS).then(async c => (await c.match(e.request)) || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })));
     return;
   }
-  // 껍데기 파일: 저장해 둔 것을 바로 열고, 뒤에서 새 것을 받아 다음번에 쓴다 (데이터 파일은 늘 새 것 먼저)
+  // 껍데기 파일: 새 것을 먼저 받아 바로 쓴다(고친 화면이 한 번에 보이게, 2026-12-20). 3초 안에 못 받거나 인터넷이 없으면 저장해 둔 것
   const shellFile = /\/(index\.html|shell\.js|config\.js|apps\.js|manifest\.webmanifest)$/.test(u.pathname) || u.pathname.endsWith('/');
   if (shellFile) {
     e.respondWith(caches.open(CACHE).then(async c => {
-      const hit = await c.match(e.request);
       const net = fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; });
-      if (hit) { net.catch(() => {}); return hit; }
-      return net.catch(() => c.match('index.html'));
+      const hit = await c.match(e.request);
+      if (!hit) return net.catch(() => c.match('index.html'));
+      const slow = new Promise(res => setTimeout(() => res(hit), 3000));
+      return Promise.race([net.then(r => r.ok ? r : hit, () => hit), slow]);
     }));
     return;
   }
