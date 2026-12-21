@@ -50,6 +50,7 @@
       }, opts.body ? { 'Content-Type': 'application/json' } : {}),
       body: opts.body ? JSON.stringify(opts.body) : undefined,
       signal: opts.signal,
+      cache: opts.cache || 'default',
     });
     if (!res.ok) {
       const e = new Error('GitHub ' + res.status + ' ' + (await res.text().catch(() => '')).slice(0, 200));
@@ -60,10 +61,11 @@
     return res.status === 204 ? null : res.json();
   }
   const enc = p => p.split('/').map(encodeURIComponent).join('/');
-  const rawApi = (path, as = 'text', signal) =>
-    gh(`repos/${CFG.repo}/contents/${enc(path)}?ref=main`, { accept: 'application/vnd.github.raw+json', as, signal });
-  async function rawPublic(path, as = 'text', signal) {       // 손님: 공개 저장소에서 바로
-    const res = await fetch(`https://raw.githubusercontent.com/${CFG.repo}/main/${enc(path)}`, { signal });
+  /* ref: 특정 커밋에서 받기(새 버전 확인용 — 브라우저·GitHub 저장본이 옛 것을 줘도 그 커밋 내용 그대로). 없으면 main */
+  const rawApi = (path, as = 'text', signal, ref) =>
+    gh(`repos/${CFG.repo}/contents/${enc(path)}?ref=${ref || 'main'}`, { accept: 'application/vnd.github.raw+json', as, signal, cache: ref ? 'default' : 'no-cache' });
+  async function rawPublic(path, as = 'text', signal, ref) {       // 손님: 공개 저장소에서 바로
+    const res = await fetch(`https://raw.githubusercontent.com/${CFG.repo}/${ref || 'main'}/${enc(path)}`, { signal });
     if (!res.ok) { const e = new Error('GitHub ' + res.status); e.status = res.status; throw e; }
     return as === 'blob' ? res.blob() : res.text();
   }
@@ -481,7 +483,7 @@
   }
 
   /* ── 저장해 둔 앱 ── 열 때는 저장해 둔 것을 바로 보여 주고, 새 버전은 뒤에서 받아 「새로 고침」으로 알린다 */
-  const C = { app: QUIZ ? (SHARE ? 'knu1.quizapp@' + ME.path : 'knu1.quizapp') : 'knu1.app', idx: 'knu1.idx', sha: QUIZ ? 'knu1.quizsha' : 'knu1.sha', me: 'knu1.me', checked: QUIZ ? 'knu1.quizchecked' : 'knu1.checked' };
+  const C = { app: QUIZ ? (SHARE ? 'knu1.quizapp@' + ME.path : 'knu1.quizapp') : 'knu1.app', idx: 'knu1.idx', sha2: QUIZ ? (SHARE ? 'knu1.quizsha2@' + ME.path : 'knu1.quizsha2') : 'knu1.sha2', me: 'knu1.me', checked: QUIZ ? 'knu1.quizchecked' : 'knu1.checked' };
   const readJSON = k => { try { return JSON.parse(store.get(k) || 'null'); } catch (e) { return null; } };
 
   function toast(text, label, act) {
@@ -502,27 +504,34 @@
     x.onclick = () => t.remove(); t.appendChild(x);
   }
 
-  async function download(guest, signal) {
+  async function download(guest, signal, ref) {
     const [html, idx] = await Promise.all([
-      raw(QUIZ ? '_자동관리/quiz/app.html' : APP_DIR + 'app.html', 'text', signal),
-      NEED_IDX ? raw(APP_DIR + 'gichul_index.json', 'text', signal).then(t => (JSON.parse(t), t)).catch(() => null) : null,
+      raw(QUIZ ? '_자동관리/quiz/app.html' : APP_DIR + 'app.html', 'text', signal, ref),
+      NEED_IDX ? raw(APP_DIR + 'gichul_index.json', 'text', signal, ref).then(t => (JSON.parse(t), t)).catch(() => null) : null,
     ]);
     store.set(C.app, html); if (idx) store.set(C.idx, idx);
-    return { html, idx: idx || store.get(C.idx) };
+    return { html, idx: idx || store.get(C.idx), idxFail: NEED_IDX && !idx };
   }
 
   let refreshing = false;
-  async function refresh(guest) {                // 뒤에서 새 버전 확인 (로그인: 저장소 위치만 먼저 물어봐서 같으면 끝)
+  /* 뒤에서 새 버전 확인 (로그인: main 커밋만 먼저 물어봐서 같으면 끝).
+     2026-12-21 고침: 예전엔 main 커밋은 새것인데 앱 파일은 브라우저·GitHub 저장본(옛 것)을 받아 「같다」로 보고 커밋만 적어 두는 일이 있었다
+     → 다음 커밋이 올라올 때까지 새 전사본·기출이 안 보이고 「새로 고침」도 안 떴다. 이제 그 커밋에서 바로 받아 비교한다(옛 것이 섞일 수 없음) */
+  async function refresh(guest) {
     if (refreshing) return; refreshing = true;
     try {
       const oldHtml = store.get(C.app), oldIdx = store.get(C.idx);
       let sha = null;
       if (!guest && !SHARE) {
-        sha = String(await gh(`repos/${CFG.repo}/commits/main`, { accept: 'application/vnd.github.sha', as: 'text' })).trim();
-        if (sha && sha === store.get(C.sha)) { store.set(C.checked, String(Date.now())); return; }
+        sha = String(await gh(`repos/${CFG.repo}/commits/main`, { accept: 'application/vnd.github.sha', as: 'text', cache: 'no-store' })).trim();
+        if (!/^[0-9a-f]{40}$/.test(sha)) sha = null;
+      } else if (guest && !SHARE) {                // 손님: 공개 API(로그인 없이)로 main 커밋 — 막히면(시간당 60번) 예전처럼 통째로 받아 비교
+        sha = await fetch(`https://api.github.com/repos/${CFG.repo}/commits/main`, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' })
+          .then(r => r.ok ? r.text() : null).then(t => /^[0-9a-f]{40}$/.test(String(t).trim()) ? String(t).trim() : null).catch(() => null);
       }
-      const got = await download(guest);
-      if (sha) store.set(C.sha, sha);
+      if (sha && sha === store.get(C.sha2)) { store.set(C.checked, String(Date.now())); return; }
+      const got = await download(guest, undefined, sha);
+      if (sha && !got.idxFail) store.set(C.sha2, sha);     // 기출 현황을 못 받았으면 커밋을 적지 않음(다음에 다시)
       store.set(C.checked, String(Date.now()));
       if (got.html !== oldHtml || (NEED_IDX && got.idx && got.idx !== oldIdx)) toast('새 내용이 있어요', '새로 고침', () => location.reload());
     } catch (e) {
@@ -876,10 +885,14 @@
       const st = document.getElementById('qcol-login'); if (st) st.remove(); }   // 로그인 화면 색 미리보기는 앱 들어가면 지움(앱은 「색상」 값으로 칠함)
     inject(html);
     decorate();
-    // 새 버전 확인: 저장해 둔 것으로 열었으면 지금, 그 뒤엔 앱으로 돌아올 때 30분마다
-    const later = () => { if (!document.hidden && Date.now() - (+store.get(C.checked) || 0) > 30 * 60000) refresh(guest); };
+    // 새 버전 확인: 저장해 둔 것으로 열었으면 지금, 그 뒤엔 앱으로 돌아오거나 켜 둔 채로 5분마다
+    // (2026-12-21: 30분 → 5분 — 수업 끝나고 전사본이 몇 분 간격으로 올라오는데 켜 둔 앱엔 「새로 고침」이 안 떴다)
+    const later = () => { if (!document.hidden && Date.now() - (+store.get(C.checked) || 0) > 5 * 60000) refresh(guest); };
     if (!fresh) setTimeout(() => refresh(guest), 1200);
     document.addEventListener('visibilitychange', later);
+    window.addEventListener('focus', later);
+    window.addEventListener('pageshow', later);
+    setInterval(later, 60000);
   }
   main().catch(e => { console.error(e); show(`<p class="err">문제가 생겼습니다: ${h(e.message)}</p><button class="btn" type="button" onclick="location.reload()">다시 시도</button>`); });
 })();
