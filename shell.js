@@ -486,7 +486,20 @@
   const C = { app: QUIZ ? (SHARE ? 'knu1.quizapp@' + ME.path : 'knu1.quizapp') : 'knu1.app', idx: 'knu1.idx', sha2: QUIZ ? (SHARE ? 'knu1.quizsha2@' + ME.path : 'knu1.quizsha2') : 'knu1.sha2', me: 'knu1.me', checked: QUIZ ? 'knu1.quizchecked' : 'knu1.checked' };
   const readJSON = k => { try { return JSON.parse(store.get(k) || 'null'); } catch (e) { return null; } };
 
-  function toast(text, label, act) {
+  /* 「새 내용이 있어요」 알림을 × 로 닫아도 나중에 받을 수 있게, 화면 맨 위에 「새로 고침」 버튼을 남긴다 (2026-12-26) */
+  function keepReload() {
+    if (document.querySelector('.knu1-reload')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'knu1-reload'; b.textContent = '새로 고침';
+    b.title = '새 내용이 있어요. 누르면 최신판으로 다시 엽니다';
+    b.style.cssText = 'font:600 12.5px/1.3 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;border:0;border-radius:999px;padding:6px 12px;background:#1C2433;color:#fff;cursor:pointer;white-space:nowrap;z-index:60';
+    b.onclick = () => location.reload();
+    const top = document.querySelector('header.top'), qv = document.getElementById('qver');
+    if (top) { const row = document.createElement('div'); row.style.cssText = 'text-align:right;padding:6px 0'; row.appendChild(b); top.before(row); }   // 앱: 머리 위 한 줄(다른 버튼과 겹치지 않게)
+    else if (qv) { qv.style.display = 'none'; b.style.marginRight = '10px'; qv.after(b); }                       // 기출 풀이: 「ver.」 자리
+    else { b.style.cssText += ';position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px)'; document.body.appendChild(b); }
+  }
+
+  function toast(text, label, act, onClose) {
     let t = document.querySelector('.knu1-toast');
     if (!t) {
       t = document.createElement('div'); t.className = 'knu1-toast'; t.setAttribute('role', 'status');
@@ -501,7 +514,7 @@
     }
     const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.textContent = '×';
     x.style.cssText = 'font:inherit;font-size:20px;line-height:1;border:0;background:none;color:#fff;opacity:.7;padding:4px 6px;cursor:pointer';
-    x.onclick = () => t.remove(); t.appendChild(x);
+    x.onclick = () => { t.remove(); if (onClose) onClose(); }; t.appendChild(x);
   }
 
   async function download(guest, signal, ref) {
@@ -533,7 +546,7 @@
       const got = await download(guest, undefined, sha);
       if (sha && !got.idxFail) store.set(C.sha2, sha);     // 기출 현황을 못 받았으면 커밋을 적지 않음(다음에 다시)
       store.set(C.checked, String(Date.now()));
-      if (got.html !== oldHtml || (NEED_IDX && got.idx && got.idx !== oldIdx)) toast('새 내용이 있어요', '새로 고침', () => location.reload());
+      if (got.html !== oldHtml || (NEED_IDX && got.idx && got.idx !== oldIdx)) toast('새 내용이 있어요', '새로 고침', () => location.reload(), keepReload);
     } catch (e) {
       if (!guest && e.status === 401) toast('GitHub 로그인이 만료됐어요', '다시 로그인', () => { store.del(TOKEN_KEY); store.del(C.me); login(); });
     } finally { refreshing = false; }
