@@ -6,7 +6,7 @@
   const CFG = window.APP_CONFIG;
   const msgEl = document.getElementById('bootmsg');
   // 모든 앱의 화면 배포 번호(한국 시간 YYMMDDHHmm). 자료별 갱신 시각과 분리한다.
-  const RELEASE = '2701022152';
+  const RELEASE = '2701022200';
   const pageVersion = document.createElement('span');
   pageVersion.id = 'pageVersion';
   pageVersion.textContent = '앱 ver. ' + RELEASE.slice(2);

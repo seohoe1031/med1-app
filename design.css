@@ -33,14 +33,14 @@
 }
 :root {
   --ui:"Med Sans","Apple SD Gothic Neo",Pretendard,"Malgun Gothic","Noto Sans CJK KR",sans-serif;
-  --paper:#fff; --sheet:#fff; --ink:#20211f; --muted:#4e555a; --rule:#dedfdb;
-  --marker:#fff0a2; --theory:var(--ink); --crimson:#b82d38;
+  --action:#a5462f; --paper:#fffdf9; --sheet:#fffdf9; --ink:#2c2825; --muted:#62584f; --rule:#e5ddd2;
+  --marker:#ffda97; --theory:var(--ink); --crimson:#b82d38;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark) {
   :root:not([data-theme=light]) {
-    --paper:#191a19; --sheet:#191a19; --ink:#f2f2ee; --muted:#b6b8b4; --rule:#3d403c;
-    --marker:#64562d; --crimson:#fa9094; color-scheme:dark;
+    --action:#ffb591; --paper:#211f1d; --sheet:#211f1d; --ink:#faf2e7; --muted:#d4c7ba; --rule:#494039;
+    --marker:#794928; --crimson:#fa9094; color-scheme:dark;
   }
 }
 html,body {margin:0; background:var(--paper); color:var(--ink); -webkit-text-size-adjust:100%}
@@ -60,7 +60,7 @@ html,body {margin:0; background:var(--paper); color:var(--ink); -webkit-text-siz
 }
 .book-title h1 span::before, .med header.top h1 span::before, .med .week-item.is-current .week-item-date::before {
   content:""; position:absolute; left:-.05em; right:-.09em; bottom:.08em; height:.39em; z-index:-1;
-  background:var(--marker); clip-path:polygon(2% 10%,98% 0,100% 89%,0% 100%);
+  background:var(--marker); clip-path:polygon(1% 20%,38% 8%,98% 2%,100% 85%,72% 80%,24% 94%,0 100%);
 }
 #pageVersion {display:block; margin:20px 0 0; text-align:right; font:400 13px/1.5 var(--ui); font-variant-numeric:tabular-nums; color:var(--muted,var(--mut))}
 #bootmsg p {font-size:15px; color:var(--muted); margin:0 0 20px; line-height:1.65}
@@ -72,7 +72,7 @@ html,body {margin:0; background:var(--paper); color:var(--ink); -webkit-text-siz
 #bootmsg :is(button,input,summary):focus-visible {outline:2px solid var(--ink); outline-offset:3px}
 #bootmsg .passbox {
   display:flex; align-items:center; padding:0 3px 0 14px;
-  border:1px solid color-mix(in srgb,var(--rule),var(--muted) 52%); border-radius:6px;
+  border:1px solid color-mix(in srgb,var(--rule),var(--muted) 52%); border-radius:9px;
   background:var(--sheet); color:var(--muted);
 }
 #bootmsg .passbox:focus-within {border-color:var(--ink)}
@@ -82,7 +82,7 @@ html,body {margin:0; background:var(--paper); color:var(--ink); -webkit-text-siz
 #show-pass[aria-pressed=false] .slash {display:none}
 #bootmsg .btn {
   font-size:17px; font-weight:600; display:flex; width:100%; min-height:52px; align-items:center; justify-content:center; gap:9px;
-  border:1px solid transparent; border-radius:6px; background:var(--ink); color:var(--sheet);
+  border:1px solid transparent; border-radius:9px; background:var(--action); color:var(--sheet);
 }
 #bootmsg .btn.ghost {background:var(--sheet); border-color:var(--rule); color:var(--ink)}
 #bootmsg .btn + .btn, #bootmsg #b-pw {margin-top:12px}
