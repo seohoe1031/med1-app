@@ -6,7 +6,7 @@
   const CFG = window.APP_CONFIG;
   const msgEl = document.getElementById('bootmsg');
   // 모든 앱의 화면 배포 번호(한국 시간 YYMMDDHHmm). 자료별 갱신 시각과 분리한다.
-  const RELEASE = '2701022147';
+  const RELEASE = '2701022152';
   const pageVersion = document.createElement('span');
   pageVersion.id = 'pageVersion';
   pageVersion.textContent = '앱 ver. ' + RELEASE.slice(2);
@@ -487,6 +487,9 @@
   }
 
   function inject(html) {
+    // 로컬에 저장된 본체도 iframe과 새 창에 같은 버전의 압축 페이지를 사용한다.
+    if (!QUIZ) html = html.replaceAll("TOOL_HOST+'/pdf-compress/'",
+      "TOOL_HOST+'/pdf-compress/index.html?v=" + RELEASE + "'");
     const doc = new DOMParser().parseFromString(html, 'text/html');
     document.getElementById('boot').remove();
     document.title = APP_NAME;

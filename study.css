@@ -545,10 +545,14 @@ html.med-quiz:root {
 }
 
 /* PDF 압축 */
-.med #panel-tools {max-width:760px; margin:auto; padding:24px 0 0}
+.med #panel-tools {margin:0; padding:24px 0 0}
 .med #panel-tools .tl-bar {justify-content:flex-end; margin:0; gap:12px}
 .med #panel-tools .tl-desc, .med #panel-tools .tl-seg[hidden] {display:none}
 .med #panel-tools .tl-bar h2 {margin:0 auto 0 0; font-size:23px; font-weight:700; letter-spacing:-.035em}
+.med .knu1-solo #panel-tools {position:relative; padding-top:20px; border-top:1px solid var(--rule)}
+@media (min-width:641px) {
+  .med .knu1-solo #panel-tools .tl-bar {position:absolute; z-index:1; right:0; top:12px}
+}
 .med #tl-open {color:var(--link); font-size:14px; padding:8px 0}
 .med #panel-tools .tl-frame {border:0; border-radius:0; margin:0; width:100%; min-height:0}
 .med #panel-tools #tl-f-compress[style*="--pdf-height"] {height:var(--pdf-height)!important}
