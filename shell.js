@@ -6,7 +6,7 @@
   const CFG = window.APP_CONFIG;
   const msgEl = document.getElementById('bootmsg');
   // 모든 앱의 화면 배포 번호(한국 시간 YYMMDDHHmm). 자료별 갱신 시각과 분리한다.
-  const RELEASE = '2701022140';
+  const RELEASE = '2701022147';
   const pageVersion = document.createElement('span');
   pageVersion.id = 'pageVersion';
   pageVersion.textContent = '앱 ver. ' + RELEASE.slice(2);
@@ -716,7 +716,31 @@
     }, true);
   }
 
+  function initCompression() {
+    const panel = document.getElementById('panel-tools');
+    if (!panel) return;
+    if (ME?.path !== 'pdf') {
+      const title = document.createElement('h2');
+      title.textContent = 'PDF 압축';
+      panel.querySelector('.tl-bar')?.prepend(title);
+    }
+    // #tools나 /pdf/는 본체의 탭 감시가 시작되기 전에 이미 열려 있다.
+    if (!panel.hidden && !panel.querySelector('.tl-frame')) {
+      panel.querySelector('.tl-seg [data-t="compress"]')?.click();
+    }
+    // 격리된 변환 도구도 부모와 함께 스크롤되도록 실제 콘텐츠 높이를 사용한다.
+    window.addEventListener('message', event => {
+      if (event.origin !== location.origin || event.data?.type !== 'pdfc-size') return;
+      const frame = panel.querySelector('#tl-f-compress');
+      const height = event.data.height;
+      if (frame && frame.contentWindow === event.source && Number.isFinite(height) && height > 0) {
+        frame.style.setProperty('--pdf-height', Math.min(50000, Math.ceil(height)) + 'px');
+      }
+    });
+  }
+
   function decorate() {
+    if (!QUIZ) initCompression();
     // 기존 본체가 과목을 바꿀 때마다 쓰는 버전 표시는 자료용으로만 남긴다.
     const legacy = document.getElementById(QUIZ ? 'qver' : 'appVer');
     if (legacy) legacy.style.display = 'none';

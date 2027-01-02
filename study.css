@@ -543,3 +543,16 @@ html.med-quiz:root {
   .med #study-extra {top:auto!important}
   .med .mnav #ptabs.study-nav button {font-size:12px}
 }
+
+/* PDF 압축 */
+.med #panel-tools {max-width:760px; margin:auto; padding:24px 0 0}
+.med #panel-tools .tl-bar {justify-content:flex-end; margin:0; gap:12px}
+.med #panel-tools .tl-desc, .med #panel-tools .tl-seg[hidden] {display:none}
+.med #panel-tools .tl-bar h2 {margin:0 auto 0 0; font-size:23px; font-weight:700; letter-spacing:-.035em}
+.med #tl-open {color:var(--link); font-size:14px; padding:8px 0}
+.med #panel-tools .tl-frame {border:0; border-radius:0; margin:0; width:100%; min-height:0}
+.med #panel-tools #tl-f-compress[style*="--pdf-height"] {height:var(--pdf-height)!important}
+@media(max-width:640px) {
+  .med #panel-tools {padding-top:12px}
+  .med #panel-tools .tl-bar h2 {font-size:21px}
+}
