@@ -413,7 +413,7 @@
     const ok = goodName(el.value); if (er) er.hidden = ok; if (!ok) el.focus(); return ok; };
   async function loginScreen(note, lock) {
     if (lock === undefined) { busy('여는 중…'); lock = await guestLock(); }
-    const intro = note ? `<p>${note}</p>` : `<p>${h(ME ? ME.desc : '시간표 · 강의계획서 · 수업 후기 · 기출 · 학습자료')}</p>`;
+    const intro = note ? `<p>${note}</p>` : ME ? `<p>${h(ME.desc)}</p>` : '';
     if (ASK_NAME && !lock) {                     // 비밀번호 없는 공유 앱: 이름만 받고 들어감
       show(`${intro}
         <form id="f-nm" autocomplete="off" style="margin:0 0 10px">${nameField()}
@@ -424,17 +424,32 @@
       return;
     }
     if (lock) {
-      show(`${intro}
-        <form id="f-pw" autocomplete="off" style="margin:0 0 10px">${nameField()}
-          <label for="i-pw" style="${LABEL}">비밀번호</label>
-          <input id="i-pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required
-            style="${FIELD}">
-          <p class="err" id="e-pw" role="alert" style="margin:0 0 10px;font-size:14px" hidden></p>
+      show(`<h2>${ASK_NAME ? '공유 자료 열기' : '로그인'}</h2>${intro}
+        <form id="f-pw" autocomplete="off">${nameField()}
+          <label for="i-pw">공유 비밀번호</label>
+          <div class="passbox">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>
+            <input id="i-pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required
+              placeholder="비밀번호를 입력하세요" aria-describedby="e-pw">
+            <button type="button" id="show-pass" aria-label="비밀번호 표시" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12q10-15 20 0-10 15-20 0z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
+            </button>
+          </div>
+          <p class="err" id="e-pw" role="alert" hidden></p>
           <button class="btn" id="b-pw" type="submit">들어가기</button>
         </form>
-        ${ASK_NAME ? '<p style="margin-top:12px;font-size:13px">적은 이름은 이 링크를 공유한 사람만 볼 수 있습니다.</p>' : `<button class="btn ghost" id="b-login" type="button">${GH_ICON}회원은 GitHub로 로그인</button>
-        <p style="margin-top:16px;font-size:13px">비밀번호로 들어가면 보기와 PDF 내려받기만 됩니다. 후기 쓰기·필기본 올리기·학습자료 만들기는 초대받은 회원이 GitHub로 로그인해야 합니다.</p>`}`);
+        ${ASK_NAME ? '<p class="hint">적은 이름은 이 링크를 공유한 사람만 볼 수 있습니다.</p>' :
+        `<p class="hint">자료를 열람하고 PDF를 내려받을 수 있어요.</p>
+         <div class="divider">또는</div>
+         <button class="btn ghost" id="b-login" type="button">${GH_ICON}GitHub로 로그인</button>
+         <p class="hint">초대받은 회원은 수업 후기를 쓰고 필기본을 올리거나 학습자료를 만들 수 있어요.</p>`}`);
       const f = document.getElementById('f-pw'), inp = document.getElementById('i-pw'), er = document.getElementById('e-pw'), bt = document.getElementById('b-pw');
+      const eye = document.getElementById('show-pass');
+      eye.onclick = () => {
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        eye.setAttribute('aria-pressed', String(show));
+      };
       let tries = 0;
       f.onsubmit = async e => {
         e.preventDefault();
@@ -451,7 +466,7 @@
       const bl = document.getElementById('b-login'); if (bl) bl.onclick = () => { clearGuest(); login(); };
       return;
     }
-    show(`${intro}
+    show(`<h2>로그인</h2>${intro}
       <button class="btn" id="b-login" type="button">${GH_ICON}GitHub로 로그인</button>
       <button class="btn ghost" id="b-guest" type="button">로그인 없이 둘러보기</button>
       <p style="margin-top:16px;font-size:13px">둘러보기는 보기와 PDF 내려받기만 됩니다. 후기 쓰기·필기본 올리기·학습자료 만들기는 초대받은 회원이 GitHub로 로그인해야 합니다(저장소 권한을 요청합니다).</p>`);
@@ -606,6 +621,35 @@
     const hdr = document.querySelector('header.top'); if (!hdr) return;
     const h1 = hdr.querySelector('h1'), eb = hdr.querySelector('.eyebrow');
     if (ME && h1) h1.textContent = ME.name;
+    const version = hdr.querySelector('#appVer');
+    if (version) hdr.closest('.wrap')?.appendChild(version);
+    const query = document.getElementById('tt-search');
+    if (query) {
+      const narrow = matchMedia('(max-width:640px)');
+      const hint = () => { query.placeholder = narrow.matches ? '수업 검색' : '과목, 교수님, 필야, 날짜 검색'; };
+      hint();
+      narrow.addEventListener?.('change', hint);
+    }
+    const mic = document.querySelector('#ptab-knuts svg');
+    if (mic) mic.innerHTML = '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6"/>';
+    const pdfLabel = document.querySelector('#ptab-tools .ts');
+    if (pdfLabel) {
+      const compact = matchMedia('(max-width:380px)');
+      const label = () => { pdfLabel.textContent = compact.matches ? 'PDF' : 'PDF 압축'; };
+      label();
+      compact.addEventListener?.('change', label);
+    }
+    const acct = hdr.querySelector('.ax-acct');
+    if (acct) acct.title = acct.textContent;
+    // Collapse the longer instructions so search and filters stay in reach.
+    for (const p of document.querySelectorAll('.rvw .s1-head .subtitle')) {
+      const info = document.createElement('details');
+      info.className = 'guide';
+      const summary = document.createElement('summary');
+      summary.textContent = '이용 안내';
+      p.before(info);
+      info.append(summary, p);
+    }
     const list = !ME ? APPS : ME.hub ? APPS.filter(a => a.sem === ME.sem && a !== ME) : [];
     if (!list.length) return;
     const right = hdr.querySelector('.hd-right');
@@ -896,6 +940,7 @@
     };
     { const r = document.documentElement; ['paper', 'sheet', 'ink', 'muted', 'rule'].forEach(k => r.style.removeProperty('--' + k)); r.style.colorScheme = '';
       const st = document.getElementById('qcol-login'); if (st) st.remove(); }   // 로그인 화면 색 미리보기는 앱 들어가면 지움(앱은 「색상」 값으로 칠함)
+    document.documentElement.classList.add(QUIZ ? 'med-quiz' : 'med');
     inject(html);
     decorate();
     // 새 버전 확인: 저장해 둔 것으로 열었으면 지금, 그 뒤엔 앱으로 돌아오거나 켜 둔 채로 5분마다

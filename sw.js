@@ -1,7 +1,7 @@
 /* 껍데기와 바뀌지 않는 라이브러리·글꼴을 저장해 두어 빨리 열리게 한다. 데이터(GitHub·Supabase)는 건드리지 않는다. */
-const CACHE = 'knu1-shell-v20';
+const CACHE = 'knu1-shell-v21';
 const LIBS = 'knu1-libs-v1';
-const SHELL = ['./', 'index.html', 'shell.js', 'config.js', 'apps.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const SHELL = ['./', 'index.html', 'design.css', 'study.css', 'logo.svg', 'campus.svg', 'shell.js', 'config.js', 'apps.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 // 주소에 버전이 들어 있어 내용이 안 바뀌는 것 + 글꼴 → 저장해 둔 것을 바로 씀
 const LIB_HOSTS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
@@ -28,7 +28,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // 껍데기 파일: 새 것을 먼저 받아 바로 쓴다(고친 화면이 한 번에 보이게, 2026-12-20). 3초 안에 못 받거나 인터넷이 없으면 저장해 둔 것
-  const shellFile = /\/(index\.html|shell\.js|config\.js|apps\.js|manifest\.webmanifest)$/.test(u.pathname) || u.pathname.endsWith('/');
+  const shellFile = /\/(index\.html|design\.css|study\.css|shell\.js|config\.js|apps\.js|manifest\.webmanifest)$/.test(u.pathname) || u.pathname.endsWith('/');
   if (shellFile) {
     e.respondWith(caches.open(CACHE).then(async c => {
       const net = fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; });
