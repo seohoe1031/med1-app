@@ -5,6 +5,13 @@
 (function(){
   const CFG = window.APP_CONFIG;
   const msgEl = document.getElementById('bootmsg');
+  // 모든 앱의 화면 배포 번호(한국 시간 YYMMDDHHmm). 자료별 갱신 시각과 분리한다.
+  const RELEASE = '2701021537';
+  const pageVersion = document.createElement('span');
+  pageVersion.id = 'pageVersion';
+  pageVersion.textContent = '앱 ver. ' + RELEASE.slice(2);
+  pageVersion.title = RELEASE.replace(/^(..)(..)(..)(..)(..)$/, '20$1-$2-$3 $4:$5 KST');
+  msgEl?.after(pageVersion);
   const h = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const show = html => { if (msgEl) msgEl.innerHTML = html; };
   const busy = t => show(`<div class="spin" aria-hidden="true"></div><p>${h(t)}</p>`);
@@ -19,7 +26,7 @@
   const NEED_IDX = !ME || ME.views.some(v => v === 'gichul' || v === 'knuts');   // 기출 현황은 쓰는 앱만 받음
   const QUIZ = !!ME && ME.views.includes('quiz');      // 기출 풀이 앱: 본체 대신 _자동관리/quiz/app.html 을 연다
 
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register(BASE + 'sw.js', { scope: HUB_URL }).catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(BASE + 'sw.js?v=' + RELEASE, { scope: HUB_URL }).catch(() => {});
 
   if (!window.supabase || !CFG || /YOUR-/.test(CFG.supabaseUrl)) {
     show(`<p class="err">앱 설정이 아직 안 됐습니다.</p><p><code>config.js</code> 에 Supabase 주소와 키를 넣어 주세요.</p>`);
@@ -623,6 +630,11 @@
 
   /* 앱 이름을 머리에, 허브에는 「앱 링크」(각 앱 주소 열기·복사) */
   function decorate() {
+    // 기존 본체가 과목을 바꿀 때마다 쓰는 버전 표시는 자료용으로만 남긴다.
+    const legacy = document.getElementById(QUIZ ? 'qver' : 'appVer');
+    if (legacy) legacy.style.display = 'none';
+    const container = document.querySelector(QUIZ ? '#home main.wrap' : 'header.top')?.closest('.wrap');
+    (container || document.body).appendChild(pageVersion);
     const hdr = document.querySelector('header.top'); if (!hdr) return;
     const h1 = hdr.querySelector('h1'), eb = hdr.querySelector('.eyebrow');
     if (ME && h1) h1.textContent = ME.name;
@@ -631,8 +643,6 @@
       year.textContent = '1학년';
       h1.replaceChildren('본과 ', year);
     }
-    const version = hdr.querySelector('#appVer');
-    if (version) hdr.closest('.wrap')?.appendChild(version);
     const query = document.getElementById('tt-search');
     const exams = document.getElementById('g-q');
     if (query || exams) {
