@@ -24,120 +24,85 @@
        url("https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/woff2-subset/Pretendard-Bold.subset.woff2") format("woff2");
 }
 :root {
-  --ui: "Med Sans","Apple SD Gothic Neo",Pretendard,"Malgun Gothic","Noto Sans CJK KR",sans-serif;
-  --paper:#f4f7fc; --sheet:#fff; --ink:#14233e; --muted:#53657f; --rule:#dbe3ee;
-  --accent:#2459d3; --accent-low:#eaf1ff; --action:#255bda; --hover:#1c48b6;
-  --crimson:#ba3645; --theory:var(--accent);
+  --ui:"Med Sans","Apple SD Gothic Neo",Pretendard,"Malgun Gothic","Noto Sans CJK KR",sans-serif;
+  --paper:#fff; --sheet:#fff; --ink:#20211f; --muted:#616560; --rule:#dedfdb;
+  --marker:#fff0a2; --theory:var(--ink); --crimson:#b82d38;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark) {
   :root:not([data-theme=light]) {
-    --paper:#101725; --sheet:#192337; --ink:#edf3ff; --muted:#b0bfd5; --rule:#354259;
-    --accent:#95b8ff; --accent-low:#233c64; --action:#3264d4; --hover:#2554bb;
-    --crimson:#ff909c;
-    color-scheme:dark;
+    --paper:#191a19; --sheet:#191a19; --ink:#f2f2ee; --muted:#b6b8b4; --rule:#3d403c;
+    --marker:#64562d; --crimson:#fa9094; color-scheme:dark;
   }
 }
 html,body {margin:0; background:var(--paper); color:var(--ink); -webkit-text-size-adjust:100%}
 #boot, #boot * {box-sizing:border-box}
 #boot {
-  min-height:100vh; min-height:100dvh; display:grid; place-items:center;
-  padding:max(32px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));
-  font:400 16px/1.6 var(--ui); letter-spacing:-.022em; word-break:keep-all; overflow-wrap:anywhere;
+  min-height:100vh; min-height:100svh;
+  padding:max(48px,env(safe-area-inset-top)) max(26px,env(safe-area-inset-right)) max(10svh,env(safe-area-inset-bottom)) max(26px,env(safe-area-inset-left));
+  font:400 16px/1.65 var(--ui); letter-spacing:-.022em; word-break:keep-all; overflow-wrap:anywhere;
 }
-.portal {
-  width:min(980px,100%); display:grid; grid-template-columns:1fr 1fr;
-  border-radius:24px; background:var(--sheet); overflow:hidden;
-  box-shadow:0 20px 62px -22px #18387028,0 2px 8px #18387006,0 0 0 1px #607db519;
+.portal {max-width:374px; margin:0 auto; padding-top:clamp(0px, 42svh - 204px, 280px)}
+.book-title {margin-bottom:44px}
+.book-title .eyebrow {margin:0 0 9px; font-size:15px; font-weight:400; color:var(--muted)}
+.book-title h1 {font-size:clamp(32px,6vw,38px); font-weight:700; letter-spacing:-.05em; line-height:1.3; margin:0; text-wrap:balance}
+/* A single pencil-width swash. Keep the letters and numerals selectable. */
+.book-title h1 span, .med header.top h1 span, .med .week-item.is-current .week-item-date {
+  position:relative; isolation:isolate;
 }
-.campus {
-  position:relative; isolation:isolate; padding:clamp(36px,4vw,56px) clamp(30px,4vw,50px) max(296px,70%);
-  background:#e5f1ff; color:#122e56;
+.book-title h1 span::before, .med header.top h1 span::before, .med .week-item.is-current .week-item-date::before {
+  content:""; position:absolute; left:-.05em; right:-.09em; bottom:.08em; height:.39em; z-index:-1;
+  background:var(--marker); clip-path:polygon(2% 10%,98% 0,100% 89%,0% 100%);
 }
-.campus::before {
-  content:""; position:absolute; inset:0; z-index:-1;
-  background:url("campus.svg") center bottom / 100% auto no-repeat;
-}
-.campus .eyebrow {
-  font-size:17px; display:flex; align-items:center; gap:10px; margin:0 0 26px;
-  color:#234673; font-weight:600; letter-spacing:-.035em;
-}
-.campus .eyebrow::before {
-  content:""; flex:none; width:36px; height:36px;
-  background:url("logo.svg") center / contain no-repeat;
-}
-.campus h1 {font-weight:700; letter-spacing:-.055em; font-size:clamp(34px,4.1vw,48px); line-height:1.24; margin:0; text-wrap:balance}
-.campus .subjects {margin:12px 0 0; font-weight:400; font-size:clamp(14px,1.5vw,16px); color:#405f85; text-wrap:balance}
-#bootmsg {min-width:0; padding:50px clamp(34px,5vw,62px); margin:auto 0}
-#bootmsg h2 {margin:0 0 26px; font-size:28px; font-weight:700; line-height:1.3; letter-spacing:-.045em}
-#bootmsg p {font-size:15px; color:var(--muted); margin:0 0 18px; text-wrap:pretty}
-#bootmsg .hint {font-size:14px; text-align:center; margin:12px auto 0; line-height:1.65; text-wrap:balance}
-#bootmsg .divider {display:flex; align-items:center; gap:16px; margin:23px 0; font-size:13px; color:var(--muted)}
-#bootmsg .divider::before, #bootmsg .divider::after {content:""; flex:1; height:1px; background:var(--rule)}
-#bootmsg label {display:block; font-size:15px; font-weight:600; margin:0 0 8px}
+#bootmsg p {font-size:15px; color:var(--muted); margin:0 0 20px; line-height:1.65}
+#bootmsg .hint {font-size:14px; margin:14px 0 0}
+#bootmsg label {display:block; font-size:14px; font-weight:600; margin:0 0 8px}
 #bootmsg .err {color:var(--crimson); font-size:14px; margin:6px 0}
-#bootmsg button, #bootmsg input {font:inherit; letter-spacing:inherit; color:inherit; -webkit-appearance:none; appearance:none}
-#bootmsg button {cursor:pointer; touch-action:manipulation}
-#bootmsg button:focus-visible, #bootmsg input:focus-visible {outline:3px solid var(--accent); outline-offset:3px}
+#bootmsg button, #bootmsg input {font:inherit; letter-spacing:inherit; color:inherit; appearance:none; -webkit-appearance:none}
+#bootmsg button, #bootmsg summary {cursor:pointer; touch-action:manipulation}
+#bootmsg :is(button,input,summary):focus-visible {outline:2px solid var(--ink); outline-offset:3px}
 #bootmsg .passbox {
-  display:flex; align-items:center; gap:11px; padding:0 3px 0 15px;
-  border:1px solid color-mix(in srgb,var(--rule),var(--muted) 22%); border-radius:11px;
+  display:flex; align-items:center; padding:0 3px 0 14px;
+  border:1px solid color-mix(in srgb,var(--rule),var(--muted) 22%); border-radius:6px;
   background:var(--sheet); color:var(--muted);
 }
-#bootmsg .passbox:focus-within {border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-low)}
-#bootmsg .passbox input {flex:1; min-width:0; width:100%; height:50px; border:0; padding:0; background:none; color:var(--ink); outline:none}
-#bootmsg .passbox input::placeholder {color:var(--muted); opacity:.78}
-#bootmsg .passbox svg {width:19px; height:19px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round}
-#show-pass {border:0; background:none; width:44px; height:44px; display:grid; place-items:center; border-radius:8px}
+#bootmsg .passbox:focus-within {border-color:var(--ink)}
+#bootmsg .passbox input {flex:1; min-width:0; width:100%; height:48px; border:0; padding:0; background:none; color:var(--ink); outline:none}
+#bootmsg .passbox svg {width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round}
+#show-pass {border:0; background:none; width:44px; height:44px; display:grid; place-items:center}
 #show-pass[aria-pressed=false] .slash {display:none}
 #bootmsg .btn {
-  font-size:16px; font-weight:600; display:flex; width:100%; min-height:52px; align-items:center; justify-content:center; gap:10px;
-  border:1px solid transparent; border-radius:11px; background:var(--action); color:white; transition:background-color .16s;
+  font-size:16px; font-weight:600; display:flex; width:100%; min-height:49px; align-items:center; justify-content:center; gap:9px;
+  border:1px solid transparent; border-radius:6px; background:var(--ink); color:var(--sheet);
 }
 #bootmsg .btn.ghost {background:var(--sheet); border-color:var(--rule); color:var(--ink)}
-#bootmsg .btn + .btn {margin-top:12px}
-#bootmsg #b-pw {margin-top:14px}
-#b-pw::after {content:""; width:17px; height:17px; background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-linecap='round' stroke-width='1.8'%3E%3Cpath d='M2 10h15m-6-6 6 6-6 6'/%3E%3C/svg%3E")}
-#bootmsg .btn:disabled {opacity:.68; cursor:progress}
+#bootmsg .btn + .btn, #bootmsg #b-pw {margin-top:12px}
+#bootmsg .btn:disabled {opacity:.6; cursor:progress}
+#bootmsg .entry-links {margin-top:24px; padding-top:12px; border-top:1px solid var(--rule); display:grid; grid-template-columns:1fr auto; align-items:start}
+#bootmsg .entry-links :is(button,summary) {
+  font-size:14px; font-weight:500; display:flex; align-items:center; min-height:44px;
+  border:0; padding:0; background:none; gap:8px; color:var(--muted);
+}
+#bootmsg .entry-links button {justify-self:start; color:var(--ink)}
+#bootmsg .entry-links svg {width:17px; height:17px}
+#bootmsg .permissions {display:contents}
+#bootmsg summary::-webkit-details-marker {display:none}
+#bootmsg .permissions summary::after {content:""; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg)}
+#bootmsg .permissions[open] summary::after {transform:translateY(1px) rotate(225deg)}
+#bootmsg .permissions::details-content {grid-column:1/-1}
+#bootmsg .permissions div {grid-column:1/-1}
+#bootmsg .permissions p {font-size:14px; margin:10px 0 0}
+#bootmsg .spin + p {margin:0}
 @media (hover:hover) {
-  #bootmsg .btn:hover {background:var(--hover)}
-  #bootmsg .ghost:hover,#show-pass:hover {background:var(--paper)}
+  #bootmsg .btn:hover {opacity:.85}
+  #bootmsg .entry-links :is(button,summary):hover {text-decoration:underline; text-underline-offset:4px}
 }
-#bootmsg .spin {width:28px; height:28px; border-radius:50%; border:3px solid var(--rule); border-top-color:var(--accent); animation:spin .9s linear infinite; margin:0 auto 14px}
-#bootmsg .spin + p {text-align:center}
-@keyframes spin {to {transform:rotate(360deg)}}
-@media (prefers-color-scheme:dark) {
-  .campus {background:#192f4f; color:#f0f5ff}
-  .campus::before {background-color:#e5f1ff; filter:brightness(.64) saturate(.88); mask-image:linear-gradient(transparent 30%,black 95%)}
-  .campus .eyebrow, .campus .subjects {color:#dce9ff}
+@media (max-width:600px) {
+  .book-title {margin-bottom:36px}
+  .book-title .eyebrow {font-size:14px}
 }
-@media (max-width:800px) {
-  #boot {padding:20px 16px}
-  .portal {max-width:490px; grid-template-columns:minmax(0,1fr); border-radius:20px}
-  .campus {padding:26px 28px min(53vw,274px)}
-  .campus::before {background-size:100% auto; background-position:center calc(100% + min(11vw,58px))}
-  .campus .eyebrow {font-size:14px; margin-bottom:14px; gap:8px}
-  .campus .eyebrow::before {width:28px; height:28px}
-  .campus h1 {font-size:32px}
-  .campus .subjects {margin-top:6px; font-size:14px}
-  #bootmsg {padding:28px}
-  #bootmsg h2 {font-size:23px; margin-bottom:20px}
-  #bootmsg .divider {margin:16px 0}
-  #bootmsg .hint {font-size:13.5px; margin-top:10px}
+@media (max-height:760px) {
+  #boot {padding-block:max(32px,env(safe-area-inset-top)) max(32px,env(safe-area-inset-bottom))}
 }
-@media (max-width:480px) {
-  #boot {padding:0; background:var(--sheet); align-items:start}
-  .portal {box-shadow:none; border-radius:0}
-  .campus {padding:max(26px,env(safe-area-inset-top)) 22px calc(50vw + 16px)}
-  .campus::before {background-position:center calc(100% + 11vw)}
-  #bootmsg {padding:26px 22px max(24px,env(safe-area-inset-bottom))}
-}
-@media (max-width:800px) {
-  .portal:has(#f-ac) .campus {padding-bottom:24px}
-  .portal:has(#f-ac) .campus::before {display:none}
-}
-@media (max-width:800px) and (max-height:740px) {
-  .campus {padding-block:20px 24px}
-  .campus::before {display:none}
-  .campus .eyebrow {margin-bottom:8px}
-}
+.portal:has(#f-ac) {padding-top:clamp(0px, 35svh - 300px, 92px)}
+.portal:has(#f-ac) .book-title {margin-bottom:18px}

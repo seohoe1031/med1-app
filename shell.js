@@ -403,7 +403,7 @@
     location.replace(location.pathname);
   }
   const GH_ICON = '<svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
-  const FIELD = 'font:inherit;font-size:16px;width:100%;min-height:52px;box-sizing:border-box;padding:0 14px;border-radius:12px;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);margin:0 0 10px';
+  const FIELD = 'font:inherit;font-size:16px;width:100%;min-height:52px;box-sizing:border-box;padding:0 14px;border-radius:6px;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);margin:0 0 16px';
   const LABEL = 'display:block;text-align:left;font-size:13px;color:var(--muted);margin:0 0 6px';
   const nameField = () => ASK_NAME ? `<label for="i-name" style="${LABEL}">이름 (실명, 한글)</label>
           <input id="i-name" type="text" maxlength="10" autocomplete="name" spellcheck="false" required value="${h(goodName(store.get(NAME_KEY)) ? store.get(NAME_KEY) : '')}" placeholder="예: 홍길동" style="${FIELD}">
@@ -424,13 +424,12 @@
       return;
     }
     if (lock) {
-      show(`<h2>${ASK_NAME ? '공유 자료 열기' : '로그인'}</h2>${intro}
+      show(`${intro}
         <form id="f-pw" autocomplete="off">${nameField()}
           <label for="i-pw">공유 비밀번호</label>
           <div class="passbox">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>
             <input id="i-pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required
-              placeholder="비밀번호를 입력하세요" aria-describedby="e-pw">
+              aria-describedby="e-pw">
             <button type="button" id="show-pass" aria-label="비밀번호 표시" aria-pressed="false">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12q10-15 20 0-10 15-20 0z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
             </button>
@@ -439,10 +438,16 @@
           <button class="btn" id="b-pw" type="submit">들어가기</button>
         </form>
         ${ASK_NAME ? '<p class="hint">적은 이름은 이 링크를 공유한 사람만 볼 수 있습니다.</p>' :
-        `<p class="hint">자료를 열람하고 PDF를 내려받을 수 있어요.</p>
-         <div class="divider">또는</div>
-         <button class="btn ghost" id="b-login" type="button">${GH_ICON}GitHub로 로그인</button>
-         <p class="hint">초대받은 회원은 수업 후기를 쓰고 필기본을 올리거나 학습자료를 만들 수 있어요.</p>`}`);
+        `<div class="entry-links">
+           <button id="b-login" type="button">${GH_ICON}GitHub로 로그인</button>
+           <details class="permissions">
+             <summary>이용 안내</summary>
+             <div>
+               <p>공유 비밀번호로 자료를 열람하고 PDF를 내려받을 수 있습니다.</p>
+               <p>초대 회원은 GitHub로 로그인하면 수업 후기를 쓰고 필기본을 올리거나 학습자료를 만들 수 있습니다.</p>
+             </div>
+           </details>
+         </div>`}`);
       const f = document.getElementById('f-pw'), inp = document.getElementById('i-pw'), er = document.getElementById('e-pw'), bt = document.getElementById('b-pw');
       const eye = document.getElementById('show-pass');
       eye.onclick = () => {
@@ -466,7 +471,7 @@
       const bl = document.getElementById('b-login'); if (bl) bl.onclick = () => { clearGuest(); login(); };
       return;
     }
-    show(`<h2>로그인</h2>${intro}
+    show(`${intro}
       <button class="btn" id="b-login" type="button">${GH_ICON}GitHub로 로그인</button>
       <button class="btn ghost" id="b-guest" type="button">로그인 없이 둘러보기</button>
       <p style="margin-top:16px;font-size:13px">둘러보기는 보기와 PDF 내려받기만 됩니다. 후기 쓰기·필기본 올리기·학습자료 만들기는 초대받은 회원이 GitHub로 로그인해야 합니다(저장소 권한을 요청합니다).</p>`);
@@ -621,6 +626,11 @@
     const hdr = document.querySelector('header.top'); if (!hdr) return;
     const h1 = hdr.querySelector('h1'), eb = hdr.querySelector('.eyebrow');
     if (ME && h1) h1.textContent = ME.name;
+    else if (h1 && h1.textContent.trim() === '본과 1학년') {
+      const year = document.createElement('span');
+      year.textContent = '1학년';
+      h1.replaceChildren('본과 ', year);
+    }
     const version = hdr.querySelector('#appVer');
     if (version) hdr.closest('.wrap')?.appendChild(version);
     const query = document.getElementById('tt-search');
