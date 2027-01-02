@@ -6,7 +6,7 @@
   const CFG = window.APP_CONFIG;
   const msgEl = document.getElementById('bootmsg');
   // 모든 앱의 화면 배포 번호(한국 시간 YYMMDDHHmm). 자료별 갱신 시각과 분리한다.
-  const RELEASE = '2701021537';
+  const RELEASE = '2701022140';
   const pageVersion = document.createElement('span');
   pageVersion.id = 'pageVersion';
   pageVersion.textContent = '앱 ver. ' + RELEASE.slice(2);
@@ -629,6 +629,93 @@
   }
 
   /* 앱 이름을 머리에, 허브에는 「앱 링크」(각 앱 주소 열기·복사) */
+  // 통합 앱과 2학기 허브만 정리한다. 기존 탭은 학기 전환과 자료 링크의 대상이다.
+  function studyNav() {
+    if (ME && !(ME.hub && ME.sem === 2)) return;
+    const tabs = document.getElementById('ptabs');
+    const quiz = document.getElementById('ptab-quiz');
+    const tools = document.getElementById('ptab-tools');
+    if (!tabs || !quiz || !tools) return;
+    tabs.classList.add('study-nav');
+    quiz.classList.remove('plink');
+    tools.before(quiz);
+    if (ME && !ME.views.includes('tools')) {
+      const pdf = APPS.find(a => a.path === 'pdf');
+      if (pdf) {
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.innerHTML = tools.innerHTML;
+        link.setAttribute('aria-label', pdf.name);
+        link.onclick = () => location.assign(appUrl(pdf));
+        tools.after(link);
+      }
+    }
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.id = 'study-more';
+    more.setAttribute('aria-haspopup', 'dialog');
+    more.setAttribute('aria-controls', 'study-extra');
+    more.setAttribute('aria-expanded', 'false');
+    more.innerHTML = '<span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></span><span>더보기</span>';
+    tabs.append(more);
+    const menu = document.createElement('dialog');
+    menu.id = 'study-extra';
+    menu.setAttribute('aria-label', '더보기');
+    document.body.append(menu);
+    const extras = ['gichul', 'prof', 'sem1'].map(id => {
+      const tab = document.getElementById('ptab-' + id);
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.textContent = id === 'gichul' ? '기출·학습자료' : '수업 후기';
+      item.onclick = () => {
+        menu.close();
+        tab.click();
+        window.scrollTo(0, 0);
+      };
+      menu.append(item);
+      return {tab, item};
+    });
+    function sync() {
+      let current = '';
+      for (const {tab, item} of extras) {
+        item.hidden = tab.hidden;
+        const selected = !tab.hidden && tab.getAttribute('aria-selected') === 'true';
+        item.setAttribute('aria-current', String(selected));
+        if (selected) current = item.textContent;
+      }
+      more.classList.toggle('active', !!current);
+      more.setAttribute('aria-label', current ? '더보기, 현재 ' + current : '더보기');
+      // 보조 메뉴가 선택된 동안에도 탭 키로 기본 메뉴에 진입할 수 있게 한다.
+      const visible = [...tabs.querySelectorAll('[role=tab]')].filter(t => t.offsetWidth);
+      if (visible.length && !visible.some(t => t.tabIndex === 0)) visible[0].tabIndex = 0;
+    }
+    document.addEventListener('knu1:sem', sync);
+    sync();
+    more.onclick = () => {
+      const r = more.getBoundingClientRect();
+      menu.style.right = Math.max(12, innerWidth - r.right) + 'px';
+      menu.style.top = r.bottom + 5 + 'px';
+      menu.style.bottom = Math.max(0, innerHeight - r.top) + 8 + 'px';
+      more.setAttribute('aria-expanded', 'true');
+      menu.showModal();
+    };
+    menu.onclose = () => more.setAttribute('aria-expanded', 'false');
+    menu.onclick = e => { if (e.target === menu) menu.close(); };
+    window.addEventListener('resize', () => { if (menu.open) menu.close(); });
+    // 본체의 방향키 탐색에 숨은 탭이 끼지 않도록 한다.
+    tabs.addEventListener('keydown', e => {
+      if (!['ArrowLeft','ArrowRight'].includes(e.key) || e.altKey || e.metaKey || e.ctrlKey) return;
+      const visible = [...tabs.querySelectorAll('button')].filter(t => t.offsetWidth);
+      const i = visible.indexOf(e.target);
+      if (i < 0) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const next = visible[(i + (e.key === 'ArrowRight' ? 1 : -1) + visible.length) % visible.length];
+      next.focus();
+      if (next.matches('[role=tab]')) next.click();
+    }, true);
+  }
+
   function decorate() {
     // 기존 본체가 과목을 바꿀 때마다 쓰는 버전 표시는 자료용으로만 남긴다.
     const legacy = document.getElementById(QUIZ ? 'qver' : 'appVer');
@@ -664,6 +751,7 @@
       label();
       compact.addEventListener?.('change', label);
     }
+    studyNav();
     const acct = hdr.querySelector('.ax-acct');
     if (acct) acct.title = acct.textContent;
     // Collapse the longer instructions so search and filters stay in reach.

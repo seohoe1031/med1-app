@@ -81,12 +81,12 @@ html.med:root[data-theme=dark] {
 }
 .med .tabs #ptabs button[aria-selected=true] {color:var(--ink); border-bottom-color:var(--ink); font-weight:700}
 .med .tabs .ti {display:none}
-.med #pdfPill, .med .tabs #ptabs #ptab-quiz {
+.med #pdfPill {
   position:static; order:2; padding:0; min-height:38px; font-size:15px; font-weight:500;
   border-radius:0; border:0; background:none; color:var(--muted);
 }
 .med #pdfPill[aria-pressed=true] {color:var(--ink); font-weight:700; text-decoration:underline; text-underline-offset:6px}
-.med .tabs #ptabs #ptab-quiz {margin-left:auto; color:var(--ink); font-weight:600}
+.med .tabs #ptabs #ptab-quiz {margin-left:auto}
 .med .ctabs {order:3; flex:1 1 100%; min-width:0; gap:18px; padding-block:7px}
 .med .ctabs button {font-size:16px; border:0; border-radius:0; padding-inline:2px; color:var(--muted)}
 .med .ctabs button[id^="tab-"]::before {display:none}
@@ -103,8 +103,8 @@ html.med .tabs .ctabs button[id][aria-selected=true] {background:none; color:var
   .med .hd-right .nx {display:none}
   .med header .ax-acct:not(.knu1-linkbtn) {max-width:112px}
   .med .tabs #ptabs {gap:9px}
-  .med .tabs #ptabs button, .med .tabs #ptabs #ptab-quiz, .med #pdfPill {font-size:14px}
-  .med .tabs #ptabs #ptab-quiz, .med #pdfPill {padding:0 8px}
+  .med .tabs #ptabs button, .med #pdfPill {font-size:14px}
+  .med #pdfPill {padding:0 8px}
   .med .semsw button {padding-inline:7px; font-size:13px}
 }
 @media (max-width:720px) {
@@ -514,4 +514,32 @@ html.med-quiz:root {
   .med .tt-docs .tt-doc:not(.tt-up):hover, .med .rvw .g-links .g-link:hover {background:var(--resource-hover); color:var(--link)}
   .med .tabs #ptabs button:hover {color:var(--accent)}
   .med .tt-tools #todayBtn:hover {background:var(--hover)}
+}
+
+/* 가장 많이 쓰는 메뉴는 한 줄에, 수업 후기와 학습자료는 더보기에 둔다. */
+.med #ptabs.study-nav :is(#ptab-prof,#ptab-sem1,#ptab-gichul),
+.med .tabs:has(#ptabs.study-nav) #pdfPill {display:none!important}
+.med .tabs #ptabs.study-nav #ptab-tools:not([hidden]) {display:inline-flex!important}
+.med .tabs #ptabs.study-nav #study-more {display:inline-flex; gap:6px}
+.med .tabs #study-more::after {content:""; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg)}
+.med .tabs #ptabs #study-more.active {font-weight:700; color:var(--ink); border-bottom-color:currentColor}
+.med .mnav #ptabs #study-more.active {color:var(--link); box-shadow:inset 0 2px var(--link)}
+.med #study-extra {
+  position:fixed; left:auto; margin:0; width:202px; padding:5px; border:1px solid var(--rule);
+  background:var(--sheet); color:var(--ink); border-radius:10px; box-shadow:0 8px 30px #18273b20;
+}
+.med #study-extra::backdrop {background:transparent}
+.med #study-extra button {
+  display:flex; align-items:center; justify-content:space-between; width:100%; min-height:47px;
+  font:500 16px/1.5 var(--ui); color:inherit; background:none; padding:9px 13px; border:0; border-radius:6px; cursor:pointer;
+}
+.med #study-extra button:is(:hover,:focus-visible,[aria-current=true]) {background:var(--soft);color:var(--ink)}
+.med #study-extra button:focus-visible {outline:2px solid var(--link); outline-offset:-2px}
+.med #study-extra button[aria-current=true]::after {content:"✓";color:var(--link)}
+@media(min-width:641px) {
+  .med #study-extra {bottom:auto!important}
+}
+@media(max-width:640px) {
+  .med #study-extra {top:auto!important}
+  .med .mnav #ptabs.study-nav button {font-size:12px}
 }
