@@ -6,7 +6,7 @@
   const CFG = window.APP_CONFIG;
   const msgEl = document.getElementById('bootmsg');
   // 모든 앱의 화면 배포 번호(한국 시간 YYMMDDHHmm). 자료별 갱신 시각과 분리한다.
-  const RELEASE = '2701022200';
+  const RELEASE = '2701022208';
   const pageVersion = document.createElement('span');
   pageVersion.id = 'pageVersion';
   pageVersion.textContent = '앱 ver. ' + RELEASE.slice(2);
@@ -310,20 +310,21 @@
     acctScreen(null, lock);
   }
   /* 로그인 화면 색 고르기 — 기출 풀이 앱 「색상」과 같은 값(knu1.quiz.color: 강조 색 c + 화면 m)을 미리 정한다 */
-  const QCOLS = [['em', '에메랄드', '#0a9e72', '#38d9a9'], ['tl', '청록', '#0b7285', '#3bc9db'], ['vl', '보라', '#6741d9', '#b197fc'], ['or', '주황', '#d9480f', '#ffa94d'], ['gr', '먹색', '#495057', '#ced4da']];
-  const colGet = () => { try { return Object.assign({ c: 'em', m: 'auto' }, JSON.parse(localStorage.getItem('knu1.quiz.color') || '{}')); } catch (e) { return { c: 'em', m: 'auto' }; } };
+  const QUIZ_PAPER = ['clay', '노을', '#a5462f', '#ffb591', '#fbece3', '#442f28'];
+  const QCOLS = [QUIZ_PAPER, ['em', '에메랄드', '#0a9e72', '#38d9a9'], ['tl', '청록', '#0b7285', '#3bc9db'], ['vl', '보라', '#6741d9', '#b197fc'], ['or', '주황', '#d9480f', '#ffa94d'], ['gr', '먹색', '#495057', '#ced4da']];
+  const colGet = () => { try { return Object.assign({ c: QUIZ_PAPER[0], m: 'auto' }, JSON.parse(localStorage.getItem('knu1.quiz.color') || '{}')); } catch (e) { return { c: QUIZ_PAPER[0], m: 'auto' }; } };
   function colApply(v) {
     const c = QCOLS.find(x => x[0] === v.c) || QCOLS[0], r = document.documentElement;
     const dark = v.m === 'dark' || (v.m !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
     r.style.colorScheme = v.m === 'light' || v.m === 'dark' ? v.m : '';
-    const P = dark ? { paper: '#15191F', sheet: '#1C2129', ink: '#E6E9EE', muted: '#A1A9B6', rule: '#343B46' } : { paper: '#F5F6F4', sheet: '#fff', ink: '#1C2433', muted: '#5B6473', rule: '#D9DDE3' };
+    const P = dark ? { paper: '#211f1d', sheet: '#292523', ink: '#faf2e7', muted: '#d4c7ba', rule: '#4d443d' } : { paper: '#fffdf9', sheet: '#fffdf9', ink: '#2c2825', muted: '#62584f', rule: '#e5ddd2' };
     for (const k in P) r.style.setProperty('--' + k, P[k]);
     let st = document.getElementById('qcol-login'); if (!st) { st = document.createElement('style'); st.id = 'qcol-login'; document.head.appendChild(st); }
     const a = dark ? c[3] : c[2];
     st.textContent = `#f-ac .btn{background:${a};border-color:${a};color:${dark ? '#0b1220' : '#fff'}}`;
   }
   const colorPick = () => `<label style="${LABEL}">색 고르기 <span style="font-size:12px">(나중에 앱 위 「색상」에서 바꿀 수 있어요)</span></label>
-        <div id="cpick" style="display:flex;gap:8px;justify-content:space-between;margin:0 0 10px">${QCOLS.map(c => `<button type="button" data-c="${c[0]}" aria-label="${c[1]}" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:2px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer"><i style="width:32px;height:32px;border-radius:50%;background:light-dark(${c[2]},${c[3]})"></i>${c[1]}</button>`).join('')}</div>
+        <div id="cpick" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;justify-content:space-between;margin:0 0 10px">${QCOLS.map(c => `<button type="button" data-c="${c[0]}" aria-label="${c[1]}" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:2px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer"><i style="width:32px;height:32px;border-radius:50%;background:light-dark(${c[2]},${c[3]})"></i>${c[1]}</button>`).join('')}</div>
         <div id="cmode2" style="display:flex;gap:6px;margin:0 0 14px">${[['auto', '기기 설정'], ['light', '밝게'], ['dark', '어둡게']].map(m => `<button type="button" data-m="${m[0]}" style="flex:1;font:inherit;font-size:13px;font-weight:600;min-height:38px;border-radius:10px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer">${m[1]}</button>`).join('')}</div>`;
   function bindColorPick() {
     const cp = document.getElementById('cpick'), cm = document.getElementById('cmode2'); if (!cp) return;
@@ -744,6 +745,12 @@
 
   function decorate() {
     if (!QUIZ) initCompression();
+    const palette = window.QCOL;
+    if (QUIZ && Array.isArray(palette?.list) && typeof palette.apply === 'function') {
+      if (!palette.list.some(([id]) => id === QUIZ_PAPER[0])) palette.list.unshift(QUIZ_PAPER);
+      palette.get = colGet;
+      palette.apply(colGet());
+    }
     // 기존 본체가 과목을 바꿀 때마다 쓰는 버전 표시는 자료용으로만 남긴다.
     const legacy = document.getElementById(QUIZ ? 'qver' : 'appVer');
     if (legacy) legacy.style.display = 'none';
