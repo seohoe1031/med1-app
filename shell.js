@@ -634,9 +634,14 @@
     const version = hdr.querySelector('#appVer');
     if (version) hdr.closest('.wrap')?.appendChild(version);
     const query = document.getElementById('tt-search');
-    if (query) {
+    const exams = document.getElementById('g-q');
+    if (query || exams) {
       const narrow = matchMedia('(max-width:640px)');
-      const hint = () => { query.placeholder = narrow.matches ? '수업 검색' : '과목, 교수님, 필야, 날짜 검색'; };
+      const examHint = exams?.placeholder;
+      const hint = () => {
+        if (query) query.placeholder = narrow.matches ? '수업 검색' : '과목, 교수님, 필야, 날짜 검색';
+        if (exams) exams.placeholder = narrow.matches ? '수업 번호 또는 강의명 검색' : examHint;
+      };
       hint();
       narrow.addEventListener?.('change', hint);
     }
