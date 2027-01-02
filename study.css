@@ -1,9 +1,9 @@
 /* The course bundle and quiz manage their own states. Scope visual rules to the
    mounted view and keep all per-course colours and the quiz palette intact. */
 html.med:root {
-  --action:#a5462f; --paper:#fffdf9; --sheet:#fffdf9; --ink:#2c2825; --muted:#62584f; --faint:#72675e;
-  --rule:#e5ddd2; --soft:#f6f0e8; --accent:var(--ink);
-  --link:#963e2a; --resource:#fbece3; --resource-hover:#f8dccc; --control-line:#cdbfb2;
+  --action:#855747; --paper:#f3f1eb; --sheet:#f3f1eb; --ink:#393835; --muted:#615e58; --faint:#6a675f;
+  --rule:#dddad1; --soft:#eae7df; --accent:var(--ink);
+  --link:#795040; --resource:#ece2da; --resource-hover:#e7d6ca; --control-line:#ccc7bc;
   --hover:#7f3929; --theory:var(--ink);
   --today:var(--ink); --today-bg:var(--marker); --today-ink:var(--ink);
   --sans:var(--ui); --serif:var(--ui); --shadow:none;
@@ -12,16 +12,16 @@ html.med:root {
 }
 @media (prefers-color-scheme:dark) {
   html.med:root:not([data-theme=light]) {
-    --action:#ffb591; --paper:#211f1d; --sheet:#211f1d; --ink:#faf2e7; --muted:#d4c7ba; --faint:#bfb2a4;
-    --link:#ffb591; --resource:#442f28; --resource-hover:#57372b; --control-line:#786a61;
-    --rule:#4d443d; --soft:#302b27; --theory:var(--ink); --marker:#794928; --hover:#eed5c2;
+    --action:#dcae97; --paper:#272725; --sheet:#272725; --ink:#e0dcd3; --muted:#bfbab1; --faint:#bfb2a4;
+    --link:#dcae97; --resource:#443832; --resource-hover:#57372b; --control-line:#786a61;
+    --rule:#484742; --soft:#32312e; --theory:var(--ink); --marker:#604c39; --hover:#eed5c2;
     --today:var(--ink); --today-bg:var(--marker); --today-ink:var(--ink);
   }
 }
 html.med:root[data-theme=dark] {
-  --action:#ffb591; --paper:#211f1d; --sheet:#211f1d; --ink:#faf2e7; --muted:#d4c7ba; --faint:#bfb2a4;
-  --link:#ffb591; --resource:#442f28; --resource-hover:#57372b; --control-line:#786a61;
-  --rule:#4d443d; --soft:#302b27; --theory:var(--ink); --marker:#794928; --hover:#eed5c2;
+  --action:#dcae97; --paper:#272725; --sheet:#272725; --ink:#e0dcd3; --muted:#bfbab1; --faint:#bfb2a4;
+  --link:#dcae97; --resource:#443832; --resource-hover:#57372b; --control-line:#786a61;
+  --rule:#484742; --soft:#32312e; --theory:var(--ink); --marker:#604c39; --hover:#eed5c2;
   --today:var(--ink); --today-bg:var(--marker); --today-ink:var(--ink);
 }
 .med body {font:400 17px/1.68 var(--ui); letter-spacing:-.012em}
@@ -214,13 +214,13 @@ html.med .tabs .ctabs button[id][aria-selected=true] {background:none; color:var
 .med .session-top .tag-lecture {display:none}
 .med .session-prof,.med .session-duty {font-size:16px; font-weight:500; color:var(--muted)}
 .med .session-prof .pn {color:var(--muted)}
-.med .tt-docs, .med .rvw .g-links {--teal:light-dark(#42644e,#bbd8bb); --teal-bg:light-dark(#e8efe3,#293b30)}
+.med .tt-docs, .med .rvw .g-links {--teal:light-dark(#456352,#aecdb6); --teal-bg:light-dark(#e1e7df,#303c34)}
 .med .tt-docs {order:1; gap:7px; margin-top:7px}
 .med .tt-docs .tt-lec {font-size:14px}
 .med .tt-docs .tt-doc, .med .rvw .g-links .g-link {
   align-items:center; justify-content:center; font-family:var(--ui); max-width:100%;
   min-height:40px; padding:6px 11px; border:0; border-radius:7px;
-  font-size:15px; font-weight:600; line-height:1.5; letter-spacing:-.012em; overflow-wrap:anywhere;
+  font-size:15px; font-weight:500; line-height:1.5; letter-spacing:-.012em; overflow-wrap:anywhere;
   color:color-mix(in srgb,var(--ink) 50%,var(--link)); background:color-mix(in srgb,var(--resource) 54%,var(--soft)); text-decoration:none;
 }
 .med .tt-docs .tt-study, .med .rvw .g-links .g-study {color:var(--teal); background:var(--teal-bg)}
@@ -476,11 +476,11 @@ html.med .rvw .chips .s1-chip[aria-pressed=true] {
 .med .kn-p p {font-size:18px; font-weight:400; letter-spacing:-.008em; line-height:1.85; max-width:39em}
 .med .kn-view {max-width:820px; margin:auto}
 html.med-quiz:root {
-  --ok:light-dark(#35634b,#b8dfbc); --oks:light-dark(#e8f1e6,#293b30);
-  --sa:light-dark(#ac2341,#ff9eac); --sas:light-dark(#ffedf0,#47242e);
-  --page-tint:light-dark(#f8f2e8,#302a25);
-  --bg:light-dark(#fffdf9,#211f1d); --card:var(--bg); --line:light-dark(#e5ddd2,#4d443d);
-  --ink:light-dark(#2c2825,#faf2e7); --mut:light-dark(#62584f,#d4c7ba);
+  --ok:light-dark(#3c604d,#aecdb6); --oks:light-dark(#e3eae1,#303c34);
+  --sa:light-dark(#90454a,#df9f9f); --sas:light-dark(#f0e3df,#423133);
+  --page-tint:light-dark(#eae7df,#32312e);
+  --bg:light-dark(#f3f1eb,#272725); --card:var(--bg); --line:light-dark(#dddad1,#484742);
+  --ink:light-dark(#393835,#e0dcd3); --mut:light-dark(#615e58,#bfbab1);
 }
 .med-quiz body {font-family:var(--ui); letter-spacing:-.018em}
 .med-quiz .wrap {max-width:790px}
@@ -489,7 +489,7 @@ html.med-quiz:root {
 .med-quiz .qbar .wrap {gap:6px}
 .med-quiz .qbar button:not(.qnew[aria-pressed=true]) {border-color:transparent}
 .med-quiz .lec .no {background:var(--vis); color:var(--vi)}
-.med-quiz .opt:not([aria-pressed=true],.ok,.no) {border-color:transparent; border-bottom-color:var(--line); border-radius:0}
+.med-quiz .opt:not([aria-pressed=true],.ok,.no) {border-color:transparent; border-bottom-color:color-mix(in srgb,var(--line) 68%,transparent); border-radius:0}
 .med-quiz .opt:not([aria-pressed=true],.ok,.no):focus-visible {outline:2px solid var(--ink)}
 .med-quiz .qtop .wrap {padding-block:26px 8px}
 .med-quiz .qtop h1::before {
@@ -503,7 +503,6 @@ html.med-quiz:root {
 .med-quiz .stem {line-height:1.82; font-size:19px; font-weight:400; letter-spacing:-.008em}
 .med-quiz .stem, .med-quiz .opt, .med .kn-p p {word-break:keep-all; overflow-wrap:anywhere}
 .med-quiz .opt {line-height:1.65; font-size:17px; font-weight:400; padding-block:13px}
-.med-quiz .opt:not(.ok,.no,.cut) .n {font-weight:600; color:var(--ink)}
 .med-quiz .opts {gap:4px}
 .med-quiz .chip {border-radius:7px; min-height:40px}
 .med-quiz :is(.opt, .lec, .big) {border-radius:8px; box-shadow:none}
@@ -512,8 +511,12 @@ html.med-quiz:root {
 .med-quiz .big>div {background:transparent; padding:10px 14px}
 .med-quiz .big>div:not(:nth-child(3n+1)) {border-left:1px solid var(--line)}
 .med-quiz .big b {margin-bottom:4px}
-.med-quiz .big>div:nth-child(4) b {color:var(--ok)}
-.med-quiz .big>div:nth-child(5) b {color:var(--sa)}
+.med-quiz .ex b {color:var(--ink); font-weight:500}
+.med-quiz .ex:hover b, .med-quiz .ex:focus-visible b {color:var(--vi)}
+.med-quiz .kbd {line-height:1.85}
+.med-quiz .kbd kbd {border:0; background:var(--page-tint); font-size:13px}
+.med-quiz .opt:not(.ok,.no,.cut) .n {font-weight:500; color:var(--mut)}
+.med-quiz .qcard .verd {background:var(--page-tint)}
 html.med-quiz:root .qb.ghost {color:var(--ink)}
 .med-quiz .seg, .med-quiz .seg button, .med-quiz .qb, .med-quiz .ex {border-radius:8px}
 .med-quiz .seg button[aria-pressed=true], .med-quiz .qb:not(.ghost),

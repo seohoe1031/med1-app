@@ -6,7 +6,7 @@
   const CFG = window.APP_CONFIG;
   const msgEl = document.getElementById('bootmsg');
   // 모든 앱의 화면 배포 번호(한국 시간 YYMMDDHHmm). 자료별 갱신 시각과 분리한다.
-  const RELEASE = '2701022208';
+  const RELEASE = '2701022226';
   const pageVersion = document.createElement('span');
   pageVersion.id = 'pageVersion';
   pageVersion.textContent = '앱 ver. ' + RELEASE.slice(2);
@@ -310,14 +310,14 @@
     acctScreen(null, lock);
   }
   /* 로그인 화면 색 고르기 — 기출 풀이 앱 「색상」과 같은 값(knu1.quiz.color: 강조 색 c + 화면 m)을 미리 정한다 */
-  const QUIZ_PAPER = ['clay', '노을', '#a5462f', '#ffb591', '#fbece3', '#442f28'];
+  const QUIZ_PAPER = ['clay', '노을', '#855747', '#dcae97', '#ece2da', '#443832'];
   const QCOLS = [QUIZ_PAPER, ['em', '에메랄드', '#0a9e72', '#38d9a9'], ['tl', '청록', '#0b7285', '#3bc9db'], ['vl', '보라', '#6741d9', '#b197fc'], ['or', '주황', '#d9480f', '#ffa94d'], ['gr', '먹색', '#495057', '#ced4da']];
   const colGet = () => { try { return Object.assign({ c: QUIZ_PAPER[0], m: 'auto' }, JSON.parse(localStorage.getItem('knu1.quiz.color') || '{}')); } catch (e) { return { c: QUIZ_PAPER[0], m: 'auto' }; } };
   function colApply(v) {
     const c = QCOLS.find(x => x[0] === v.c) || QCOLS[0], r = document.documentElement;
     const dark = v.m === 'dark' || (v.m !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
     r.style.colorScheme = v.m === 'light' || v.m === 'dark' ? v.m : '';
-    const P = dark ? { paper: '#211f1d', sheet: '#292523', ink: '#faf2e7', muted: '#d4c7ba', rule: '#4d443d' } : { paper: '#fffdf9', sheet: '#fffdf9', ink: '#2c2825', muted: '#62584f', rule: '#e5ddd2' };
+    const P = dark ? { paper: '#272725', sheet: '#292523', ink: '#e0dcd3', muted: '#bfbab1', rule: '#484742' } : { paper: '#f3f1eb', sheet: '#f3f1eb', ink: '#393835', muted: '#615e58', rule: '#dddad1' };
     for (const k in P) r.style.setProperty('--' + k, P[k]);
     let st = document.getElementById('qcol-login'); if (!st) { st = document.createElement('style'); st.id = 'qcol-login'; document.head.appendChild(st); }
     const a = dark ? c[3] : c[2];

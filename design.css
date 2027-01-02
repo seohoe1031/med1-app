@@ -33,14 +33,14 @@
 }
 :root {
   --ui:"Med Sans","Apple SD Gothic Neo",Pretendard,"Malgun Gothic","Noto Sans CJK KR",sans-serif;
-  --action:#a5462f; --paper:#fffdf9; --sheet:#fffdf9; --ink:#2c2825; --muted:#62584f; --rule:#e5ddd2;
-  --marker:#ffda97; --theory:var(--ink); --crimson:#b82d38;
+  --action:#855747; --paper:#f3f1eb; --sheet:#f3f1eb; --ink:#393835; --muted:#615e58; --rule:#dddad1;
+  --marker:#e9d4ad; --theory:var(--ink); --crimson:#944945;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark) {
   :root:not([data-theme=light]) {
-    --action:#ffb591; --paper:#211f1d; --sheet:#211f1d; --ink:#faf2e7; --muted:#d4c7ba; --rule:#494039;
-    --marker:#794928; --crimson:#fa9094; color-scheme:dark;
+    --action:#dcae97; --paper:#272725; --sheet:#272725; --ink:#e0dcd3; --muted:#bfbab1; --rule:#484742;
+    --marker:#604c39; --crimson:#d69893; color-scheme:dark;
   }
 }
 html,body {margin:0; background:var(--paper); color:var(--ink); -webkit-text-size-adjust:100%}
